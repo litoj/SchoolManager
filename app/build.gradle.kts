@@ -20,8 +20,8 @@ android {
         applicationId = "cz.litoj.schlmgr"
         minSdk = 30
         targetSdk = 37
-        versionCode = 85
-        versionName = "2.4.0"
+        versionCode = 86
+        versionName = "2.4.1"
         signingConfig = signingConfigs.getByName("debug")
     }
 
