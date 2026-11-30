@@ -3,6 +3,7 @@ package cz.litoj.schlmgr.data.db.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 import cz.litoj.schlmgr.data.db.DbItem
 import cz.litoj.schlmgr.data.db.DbLink
 import cz.litoj.schlmgr.data.db.ItemKind
@@ -46,6 +47,10 @@ abstract class ItemDao {
 			"WHERE l.parent_id = :parentId ORDER BY l.position, l.child_id"
 	)
 	abstract suspend fun getChildren(parentId: Int): List<DbItem>
+
+	/** Notifies when graph rows or links change, so readers can refresh their snapshots. */
+	@Query("SELECT 1 FROM item UNION SELECT 1 FROM item_link")
+	abstract fun changes(): Flow<Int>
 
 	@Query("SELECT * FROM item WHERE id = :id")
 	abstract suspend fun get(id: Int): DbItem?

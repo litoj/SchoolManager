@@ -23,7 +23,7 @@
 - `Startup.init` returns the process-scoped `AppDependencies`, whose activities keep it for constructor injection.
 - `AppDependencies.userMessages` owns the message flow. Screens collect that instance instead of a process-global bus.
 - New code receives `Settings` through that container.
-- `GraphQueries` supplies graph snapshots and container reads through a caller-owned suspend scope.
+- `GraphQueries` supplies graph snapshots and table-change notifications through caller-owned scopes.
 - `ExplorerAction` defines menu ids and selection action presentation once. The widget callback keeps only the integer transport.
 - One `TestSetupOwner` instance shares setup state with the picker and running test through constructor parameters.
 - Every test run captures an immutable `TestRunConfig`. Settings and reference lookups apply to its next run only.

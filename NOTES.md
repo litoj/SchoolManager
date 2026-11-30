@@ -47,7 +47,9 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - `ExplorerViewModel` holds the shared core: history, search, selection, list and info strip.
 - The root page is Subjects, plural, and its info line counts the same word.
 - A created row is a Subject too, singular, in the palette and the editor.
+- Chapter and subject creation keep the current container open.
 - `ItemRow` is the displayed row, it owns its display state and publishes its own changes.
+- Room's table-change flow refreshes existing rows and container info in place.
 - A mark, a flip or an edit therefore publishes no list, only a row list change does.
 - `RowView` is what a row renders, `ItemRow` for the live list and `StaticRow` for a sample.
 - The list reports a row by its index, like the drag and select gestures already do.
@@ -67,6 +69,7 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A hidden New button ends its standing palette.
 - The New palette keeps the back key while it shows, so no navigation runs under it.
 - An append reveals its row only when the screen does not show it whole.
+- A viewport resize lets only stable bounds start or continue a reveal.
 - A delayed create updates the screen only while its originating location stays open.
 - The reveal obeys the phone's animation setting, an off setting places the list at once.
 - Rows appear and leave without a fade, so a fast scroll shows no shimmer.

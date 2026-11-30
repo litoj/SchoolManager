@@ -42,8 +42,7 @@ internal class SubjectsWordEdit(
 		/** Drops rows that the edit removed from the container. */
 		fun removeItems(items: Collection<ItemRow>)
 
-		/** Descends into the container, like tapping it: extends the path and loads its content. */
-		fun openContainer(container: DbItem)
+
 	}
 
 	fun onEditAction() {
@@ -175,7 +174,7 @@ internal class SubjectsWordEdit(
 			}
 			// the live list renumbers on insert, so the rows append in order
 			host.postToUi {
-				if (host.path.lastOrNull() !== origin) return@postToUi
+				if (host.path.lastOrNull() !== origin || host.searching) return@postToUi
 				created.forEach { host.addItem(it) }
 			}
 		}
@@ -208,7 +207,7 @@ internal class SubjectsWordEdit(
 					val mch = checkNotNull(editor).createSubject(result.name, description)
 					val row = ItemRow.ofBrowse(mch, ROOT_ID, 0, emptyList(), emptyList())
 					host.postToUi {
-						if (host.path.lastOrNull() !== origin) return@postToUi
+						if (host.path.lastOrNull() !== origin || host.searching) return@postToUi
 						host.addItem(row)
 					}
 				}
@@ -219,7 +218,7 @@ internal class SubjectsWordEdit(
 				scope.launch(io) {
 					val created = checkNotNull(editor).createNote(par.id, result.name, description)
 					host.postToUi {
-						if (host.path.lastOrNull() !== par) return@postToUi
+						if (host.path.lastOrNull() !== par || host.searching) return@postToUi
 						host.addItem(ItemRow.ofBrowse(created, par.id, 0, emptyList(), emptyList()))
 					}
 				}
@@ -230,9 +229,9 @@ internal class SubjectsWordEdit(
 				scope.launch(io) {
 					val created = checkNotNull(editor).createChapter(par.id, result.name, description)
 					host.postToUi {
-						if (host.path.lastOrNull() !== par) return@postToUi
+						if (host.path.lastOrNull() !== par || host.searching) return@postToUi
 						host.addItem(ItemRow.ofBrowse(created, par.id, 0, emptyList(), emptyList()))
-						host.openContainer(created)
+
 					}
 				}
 			}

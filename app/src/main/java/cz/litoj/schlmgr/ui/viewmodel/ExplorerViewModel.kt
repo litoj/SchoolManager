@@ -567,4 +567,17 @@ abstract class ExplorerViewModel<R>(
 
 		override fun refreshInfo() = this@ExplorerViewModel.refreshInfo()
 	}
+
+	/** Room writes refresh the browse rows, any shown search results and the container info. */
+	init {
+		graphs?.let { queries ->
+			viewModelScope.launch {
+				queries.changes().collect {
+					list.noteDataChange()
+					refreshSearchRows()
+					refreshInfo()
+				}
+			}
+		}
+	}
 }

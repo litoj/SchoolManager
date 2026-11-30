@@ -12,6 +12,7 @@ import cz.litoj.schlmgr.data.db.FlipResolution
 import cz.litoj.schlmgr.data.db.ItemDatabase
 import cz.litoj.schlmgr.data.db.ItemKind
 import cz.litoj.schlmgr.data.db.ROOT_ID
+import cz.litoj.schlmgr.data.db.ratio
 import cz.litoj.schlmgr.support.setRowOptions
 import cz.litoj.schlmgr.ui.popup.Dialogs
 import cz.litoj.schlmgr.ui.screen.subjects.MainExplorerViewModel
@@ -181,6 +182,28 @@ class MainExplorerViewModelTest {
 
 		val info = model.state.value.info as InfoBar.Children
 		assertEquals(100, info.ratio)
+	}
+
+	@Test
+	fun `a database counter write refreshes the rows and container info`() {
+		val (aId, _) = seed()
+		val chapter = ItemRepository.children(aId).single()
+		val word = ItemRepository.createWord(chapter.id, "word", null, listOf("translation" to null))
+		val model = vmIn("A")
+		model.onItemClick(model.items().single { it.item.name == "c1" })
+
+		runBlocking { dependencies.counterService.bumpWordCounters(word.id, true) }
+		settle(Dispatchers.Unconfined)
+
+		assertEquals(100, model.items().single { it.item.id == word.id }.item.ratio)
+		assertEquals(100, (model.state.value.info as InfoBar.Children).ratio)
+
+		model.openSearchField()
+		model.onQuerySubmit("word")
+		runBlocking { dependencies.counterService.bumpWordCounters(word.id, false) }
+		settle(Dispatchers.Unconfined)
+
+		assertEquals(50, model.items().single { it.item.id == word.id }.item.ratio)
 	}
 
 	@Test
@@ -2052,17 +2075,15 @@ class MainExplorerViewModelTest {
 	}
 
 	@Test
-	fun `commitNewItem opens the new chapter`() {
+	fun `commitNewItem keeps the parent of a new chapter open`() {
 		val (aId, _) = seed()
 		val model = vmIn("A")
 
 		assertTrue(model.commitNewItem(RowKind.CHAPTER,
 			CreatorResult("c0", "", emptyList(), emptyList())))
 
-		assertEquals(listOf("A", "c0"), model.history.path.map { it.name })
-		val c0 = ItemRepository.children(aId).single { it.name == "c0" }
-		assertEquals(c0.id, model.listState.value.containerId)
-		assertTrue("the open chapter shows its empty content", model.items().isEmpty())
+		assertEquals(listOf("A"), model.history.path.map { it.name })
+		assertEquals(listOf("c1", "c0"), model.items().map { it.item.name })
 		assertEquals("the append landed in the database too",
 			listOf("c1", "c0"), ItemRepository.children(aId).map { it.name })
 	}
@@ -2079,8 +2100,10 @@ class MainExplorerViewModelTest {
 			settle(io)
 			assertTrue(model.commitNewItem(RowKind.CHAPTER,
 				CreatorResult("c0", "", emptyList(), emptyList())))
+			settle(io)
 			model.onBackRequested()
 
+			settle(io)
 			settle(io)
 
 			assertTrue("the landing opened no unsolicited chapter", model.history.path.isEmpty())
@@ -2118,6 +2141,34 @@ class MainExplorerViewModelTest {
 		assertEquals(listOf(1, 2, 3), model.items().map { it.position })
 		assertEquals("each name links at the end in order",
 			listOf("c1", "one", "two"), ItemRepository.children(aId).map { it.name })
+	}
+
+	@Test
+	fun `a chapter created during a search does not join the results`() {
+		val io = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+		try {
+			val (aId, _) = seed()
+			val model = vm(io)
+			settle(io)
+			model.onItemClick(model.items().single { it.item.name == "A" })
+			settle(io)
+
+			model.openSearchField()
+			model.onQuerySubmit("c0")
+			settle(io)
+			assertTrue(model.commitNewItem(RowKind.CHAPTER,
+				CreatorResult("c0", "", emptyList(), emptyList())))
+			settle(io)
+			var turns = 0
+			while ((model.state.value.info as? InfoBar.Search)?.done != true && turns++ < 100) settle(io)
+
+			assertTrue("the matching chapter is not admitted into search results",
+				model.items().none { it.item.name == "c0" })
+			assertTrue("the child still lands in its actual parent",
+				ItemRepository.children(aId).any { it.name == "c0" })
+		} finally {
+			io.close()
+		}
 	}
 
 	@Test

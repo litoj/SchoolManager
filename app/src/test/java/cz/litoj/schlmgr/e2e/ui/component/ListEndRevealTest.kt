@@ -120,4 +120,38 @@ class ListEndRevealTest {
 		assertTrue("the last frame shows the end: $frames", landed > 20)
 		assertTrue("the list never glided: $frames", frames.any { it in 1 until landed })
 	}
+
+	@Test
+	fun `a growing viewport cancels a reveal whose last row is now visible`() {
+		setAnimationScale(1f)
+		var scroll: LazyListState? = null
+		var state by mutableStateOf(ItemListState(items = rows(3), maxPosition = 3))
+		var height by mutableStateOf(50.dp)
+		rule.mainClock.autoAdvance = false
+		rule.setContent {
+			val own = scroll ?: LazyListState().also { scroll = it }
+			Box(Modifier.size(400.dp, height)) {
+				ItemList(state, ItemListCallbacks(), Modifier.fillMaxSize(), listState = own)
+				ListEndReveal(state, own)
+			}
+		}
+		rule.waitForIdle()
+		val list = scroll!!
+		state = state.copy(
+			items = rows(4), maxPosition = 4, contentStep = state.contentStep + 1,
+			scrollToBottom = state.scrollToBottom + 1,
+		)
+		Snapshot.sendApplyNotifications()
+		repeat(4) { frame(16) }
+		assertTrue("the short viewport started a reveal",
+			list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0)
+
+		height = 400.dp
+		Snapshot.sendApplyNotifications()
+		repeat(2) { frame(16) }
+
+		assertTrue("the obsolete reveal kept scrolling", !list.isScrollInProgress)
+		assertEquals(0, list.firstVisibleItemIndex)
+		assertEquals(0, list.firstVisibleItemScrollOffset)
+	}
 }

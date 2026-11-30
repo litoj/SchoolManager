@@ -100,6 +100,26 @@ class MidReadMutationTest {
 	}
 
 	@Test
+	fun `a counter written during a container read refreshes the published rows`() {
+		val subject = ItemRepository.createSubject("english", null)
+		val chapter = ItemRepository.createChapter(subject.id, "c1", null)
+		val word = ItemRepository.createWord(chapter.id, "word", null, listOf("translation" to null))
+		val io = ManualDispatcher()
+		val vm = ManualLoadViewModel(NavigationHistory(), io, db)
+
+		vm.loadContent(chapter)
+		thread { io.drain() }.join()
+		ItemRepository.bumpWordCounters(word.id, true)
+		shadowOf(RuntimeEnvironment.getApplication().mainLooper).idle()
+		io.drain()
+		shadowOf(RuntimeEnvironment.getApplication().mainLooper).idle()
+		io.drain()
+		shadowOf(RuntimeEnvironment.getApplication().mainLooper).idle()
+
+		assertEquals(100, vm.listState.value.items.single().ratio)
+	}
+
+	@Test
 	fun `a synchronous load cancels a pending navigation read`() {
 		val subject = ItemRepository.createSubject("english", null)
 		ItemRepository.createChapter(subject.id, "c1", null)

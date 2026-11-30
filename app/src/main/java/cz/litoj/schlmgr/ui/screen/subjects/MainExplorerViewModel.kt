@@ -179,7 +179,6 @@ class MainExplorerViewModel(
 		override fun addItem(item: ItemRow) = this@MainExplorerViewModel.addItem(item)
 		override fun addItem(index: Int, item: ItemRow) = this@MainExplorerViewModel.addItem(index, item)
 		override fun removeItems(items: Collection<ItemRow>) = this@MainExplorerViewModel.removeItems(items)
-		override fun openContainer(container: DbItem) = this@MainExplorerViewModel.openContainer(container)
 	}
 
 	// the flip needs no own door, only the shared ones
@@ -224,17 +223,6 @@ class MainExplorerViewModel(
 				if (scrollToBottom) requestScrollToBottom()
 			}
 		}
-	}
-
-	/**
-	 * Opens the container the caller just created: the same landing as tapping it.
-	 * - the selection leaves, the path grows by one, and the new content loads.
-	 */
-	fun openContainer(container: DbItem) {
-		clearSelection()
-		history.hop(container)
-		setContent(container)
-		onChange()
 	}
 
 	// see [ExplorerViewModel.onBackRequested].

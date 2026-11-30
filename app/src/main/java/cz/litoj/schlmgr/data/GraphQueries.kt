@@ -5,6 +5,7 @@ import cz.litoj.schlmgr.data.db.DbLink
 import cz.litoj.schlmgr.data.db.ItemDatabase
 import cz.litoj.schlmgr.data.db.ROOT_ID
 import cz.litoj.schlmgr.data.db.dao.WordTranslation
+import kotlinx.coroutines.flow.Flow
 
 /** The graph rows and links that one operation reads together. */
 data class GraphSnapshot(
@@ -22,6 +23,9 @@ class GraphQueries internal constructor(database: ItemDatabase) {
 	suspend fun children(parentId: Int): List<DbItem> = database.itemDao().getChildren(parentId)
 
 	suspend fun subjects(): List<DbItem> = children(ROOT_ID)
+
+	/** Notifies when graph rows or links change, so view models can refresh their snapshots. */
+	fun changes(): Flow<Int> = database.itemDao().changes()
 
 	suspend fun childLinksOf(parentId: Int): List<DbLink> = database.itemDao().childLinksOf(parentId)
 

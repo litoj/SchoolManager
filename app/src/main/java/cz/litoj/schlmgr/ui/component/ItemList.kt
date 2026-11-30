@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -467,6 +469,7 @@ private data class DragOver(
  * Reveals the last row of the list whenever [ItemListState.scrollToBottom] asks.
  * - a row already on the screen is revealed by the insert itself, so nothing moves.
  * - the phone's animation setting decides: an off setting places the list at once.
+ * - a viewport resize lets only stable bounds start or continue a reveal.
  * - the counter is consumed across recreations, so a rotation never replays
  *   a scroll that the import already asked for.
  */
@@ -474,15 +477,25 @@ private data class DragOver(
 internal fun ListEndReveal(listState: ItemListState, scrollState: LazyListState) {
 	var revealed by rememberSaveable { mutableIntStateOf(0) }
 	val context = LocalContext.current
-	LaunchedEffect(listState.scrollToBottom) {
+	val viewportBounds by remember(scrollState) {
+		derivedStateOf {
+			scrollState.layoutInfo.viewportStartOffset to scrollState.layoutInfo.viewportEndOffset
+		}
+	}
+	LaunchedEffect(listState.scrollToBottom, viewportBounds) {
 		// a fresh view model restarts its counter, so the remembered level must follow
 		if (listState.scrollToBottom < revealed) revealed = listState.scrollToBottom
 		if (listState.scrollToBottom <= revealed || listState.items.isEmpty()) return@LaunchedEffect
-		revealed = listState.scrollToBottom
+		// a resize restarts this wait, so only stable viewport bounds start a reveal
+		withFrameNanos { }
 		val last = listState.items.lastIndex
-		if (scrollState.shownWhole(last)) return@LaunchedEffect
+		if (scrollState.shownWhole(last)) {
+			revealed = listState.scrollToBottom
+			return@LaunchedEffect
+		}
 		if (SystemAnimation.enabled(context)) scrollState.animateScrollToItem(last)
 		else scrollState.scrollToItem(last)
+		revealed = listState.scrollToBottom
 	}
 }
 

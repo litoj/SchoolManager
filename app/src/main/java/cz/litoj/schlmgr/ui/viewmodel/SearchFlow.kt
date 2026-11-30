@@ -220,11 +220,14 @@ internal class SearchFlow(
 		return true
 	}
 
+	private var refreshGeneration = 0
+
 	/** The reads run on [io]. */
 	fun refreshSearchRows() {
 		// snapshot on main, since the ids travel.
 		val rows = host.models.toList()
 		val ids = rows.map { it.item.id }
+		val generation = ++refreshGeneration
 		scope.launch {
 			val fresh = withContext(io) {
 				ids.map { id ->
@@ -233,6 +236,7 @@ internal class SearchFlow(
 					row to (row?.let { ItemRow.readFlipContent(it, checkNotNull(graphs)) } ?: emptyList())
 				}
 			}
+			if (generation != refreshGeneration) return@launch
 			// apply on main, since gone rows leave the list.
 			val dead = ArrayList<ItemRow>()
 			rows.forEachIndexed { i, row ->

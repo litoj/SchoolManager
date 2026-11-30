@@ -111,6 +111,11 @@ internal class ExplorerList(
 		listMutationGen++
 	}
 
+	/** A database write makes an outstanding container read retry with fresh rows. */
+	fun noteDataChange() {
+		listMutationGen++
+	}
+
 	/** An explicit default sort drops only the remembered sibling order of this view. */
 	fun clearSortOrder() = viewStates.clearOrder(currentContainerId)
 
