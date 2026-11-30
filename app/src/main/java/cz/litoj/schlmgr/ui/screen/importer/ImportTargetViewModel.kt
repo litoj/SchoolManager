@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import cz.litoj.schlmgr.R
 import cz.litoj.schlmgr.app.Settings
+import cz.litoj.schlmgr.app.UserMessages.UiMessage
 import cz.litoj.schlmgr.data.DataExchangeService
 import cz.litoj.schlmgr.data.GraphQueries
 import cz.litoj.schlmgr.data.db.DbItem
@@ -40,7 +41,14 @@ class ImportTargetViewModel(
 	settings: Settings? = null,
 	private val dataExchange: DataExchangeService? = null,
 	graphs: GraphQueries? = null,
-) : ExplorerViewModel<Nothing>(NavigationHistory(), picker = true, io = io, settings = settings, graphs = graphs) {
+) : ExplorerViewModel<ImportTargetViewModel.Request>(
+	NavigationHistory(), picker = true, io = io, settings = settings, graphs = graphs,
+) {
+
+	sealed interface Request {
+		data object Cancel : Request
+		data class OpenDestination(val path: List<Int>, val report: UiMessage.Text) : Request
+	}
 
 	/**
 	 * The state of the mover bar and the resolved document name.
@@ -48,15 +56,14 @@ class ImportTargetViewModel(
 	 */
 	data class TargetState(
 		val busy: Boolean = false,
-		val imported: Boolean = false,
 		val fileName: String = "",
 	)
 
 	private val _targetState = MutableStateFlow(TargetState())
 	val targetState: StateFlow<TargetState> = _targetState.asStateFlow()
 
-	/** The path the main screen opens after Done. */
-	val targetPathIds: List<Int> get() = history.path.map { it.id }
+	/** The path the main screen opens after a successful import. */
+	private val targetPathIds: List<Int> get() = history.path.map { it.id }
 
 	init {
 		setContent(null)
@@ -64,12 +71,10 @@ class ImportTargetViewModel(
 		viewModelScope.launch(io) { _targetState.update { it.copy(fileName = nameOf(fileUri)) } }
 	}
 
-	/** Only a container is a destination, so a busy mover or any other row does nothing. */
+	/** A busy mover keeps its target, otherwise every row follows the shared row intent. */
 	override fun onItemClick(item: ItemRow?) {
 		if (_targetState.value.busy) return
-		val row = item ?: return
-		if (row.item.type != ItemKind.CHAPTER) return
-		super.onItemClick(row)
+		super.onItemClick(item)
 	}
 
 	/** A running import keeps its list, so its search door mutes like the rows. */
@@ -78,7 +83,8 @@ class ImportTargetViewModel(
 		else super.searchBlockedReason
 
 	fun importNow() {
-		if (_targetState.value.busy || _targetState.value.imported) return
+		if (_targetState.value.busy) return
+		cancelPendingNavigation()
 		_targetState.update { it.copy(busy = true) }
 		viewModelScope.launch {
 			val context = checkNotNull(appContext)
@@ -97,7 +103,12 @@ class ImportTargetViewModel(
 					graphs = checkNotNull(graphs),
 				)
 			}
-			worker.onImported = { result -> postToUi { openSingleTop(result.topLevel) } }
+			worker.onImported = { result, report ->
+				postToUi {
+					openSingleTop(result.topLevel)
+					emitRequest(Request.OpenDestination(targetPathIds, report))
+				}
+			}
 			// the mover imports one file only, so its fix re-runs the same import
 			worker.onReimport = { importNow() }
 			val thread = worker.start()
@@ -113,10 +124,9 @@ class ImportTargetViewModel(
 	private fun reloadAfterImport(container: DbItem?) {
 		requestScrollToBottom()
 		setContent(container)
-		_targetState.update { it.copy(imported = true) }
 	}
 
-	/** A file with one top-level container opens it, so Done lands on the imported content. */
+	/** A file with one top-level container returns that imported container directly. */
 	private fun openSingleTop(topLevel: List<DbItem>) {
 		val item = topLevel.singleOrNull() ?: return
 		if (item.type != ItemKind.CHAPTER) return
@@ -124,6 +134,19 @@ class ImportTargetViewModel(
 		setContent(item)
 		onChange()
 		requestScrollToBottom()
+	}
+
+	/** The import is an armed paste until success or cancel closes the mover. */
+	override fun pasteArmed() = true
+
+	override fun cancelArmedMove(): Boolean {
+		cancelImport()
+		return true
+	}
+
+	fun cancelImport() {
+		if (_targetState.value.busy) return
+		emitRequest(Request.Cancel)
 	}
 
 	/** Leaving the mover does not exit the app, so one press is enough. */

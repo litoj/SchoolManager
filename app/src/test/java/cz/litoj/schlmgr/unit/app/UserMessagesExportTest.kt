@@ -29,6 +29,15 @@ class UserMessagesExportTest {
 	}
 
 	@Test
+	fun `an import report carries the same data to its destination and host`() = runBlocking {
+		val emitted = async(start = CoroutineStart.UNDISPATCHED) { userMessages.messages.first() }
+
+		val report = userMessages.onImportSuccess(2, 1)
+
+		assertEquals(report, emitted.await())
+	}
+
+	@Test
 	fun `an export result offers the saved document for sharing`() = runBlocking {
 		val uri = Uri.parse("content://schlmgr.test/out/1")
 		val message = async(start = CoroutineStart.UNDISPATCHED) {

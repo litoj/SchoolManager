@@ -1,8 +1,12 @@
 package cz.litoj.schlmgr.e2e.ui.screen.importer
 
 import android.net.Uri
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -11,16 +15,23 @@ import androidx.room.Room
 import cz.litoj.schlmgr.R
 import cz.litoj.schlmgr.app.AppDependencies
 import cz.litoj.schlmgr.app.GlobalDependencies
+import cz.litoj.schlmgr.app.Startup
 import cz.litoj.schlmgr.data.ItemRepository
 import cz.litoj.schlmgr.data.db.ItemDatabase
 import cz.litoj.schlmgr.ui.screen.importer.ImportTargetScreen
 import cz.litoj.schlmgr.ui.screen.importer.ImportTargetViewModel
 import cz.litoj.schlmgr.ui.viewmodel.ExplorerViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -34,11 +45,10 @@ import java.nio.charset.StandardCharsets
 
 /**
  * - the mover keeps its bar and opens a target.
- * - an import lands the file, turns the bar into Done, reveals the list
- *   end and opens a single top-level container.
- * - Done hands the open path over to the caller.
+ * - an import lands the file and returns a single top-level destination at once.
+ * - the destination handoff reveals the list end before the caller closes the mover.
  * - a busy import locks the target rows and the cancel.
- * - a failed import keeps the bar, nothing stays busy or imported.
+ * - a failed import keeps the bar and clears the busy lock.
  * - the picked documents are shadow-registered content uris.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -63,6 +73,7 @@ class ImportTargetScreenTest {
 		ItemRepository.initForTest(db)
 		ItemRepository.ensureRoot()
 		GlobalDependencies.appContext = RuntimeEnvironment.getApplication()
+		Startup.init(RuntimeEnvironment.getApplication())
 	}
 
 	@After
@@ -75,10 +86,11 @@ class ImportTargetScreenTest {
 	private fun mover(
 		text: String = "",
 		name: String = "list.txt",
-		onDone: (List<Int>) -> Unit = {},
+		onDone: (ImportTargetViewModel.Request.OpenDestination) -> Unit = {},
 	): ImportTargetViewModel {
 		val subject = ItemRepository.createSubject("A", null)
-		ItemRepository.createChapter(subject.id, "B", null)
+		val chapter = ItemRepository.createChapter(subject.id, "B", null)
+		ItemRepository.createWord(chapter.id, "w", null, listOf("t" to null))
 		val model = ImportTargetViewModel(
 			picked(text), Dispatchers.Unconfined,
 			appContext = dependencies.appContext,
@@ -137,44 +149,60 @@ class ImportTargetScreenTest {
 
 		rule.onNodeWithContentDescription(text(R.string.search)).assertExists()
 		rule.onNodeWithContentDescription(text(R.string.filter_tag)).assertExists()
-		rule.onNodeWithContentDescription(text(R.string.select_all)).assertDoesNotExist()
+		rule.onNodeWithContentDescription(text(R.string.select_all)).assertExists()
 		rule.runOnIdle { assertTrue("the rows stay plain", model.listState.value.pickerMode) }
 	}
 
 	@Test
-	fun `one back press at the root leaves the mover`() {
-		val model = mover()
+	fun `the mover uses the armed paste frame`() {
+		mover()
 
-		rule.runOnIdle { assertEquals(ExplorerViewModel.BackOutcome.EXIT, model.onBackRequested()) }
+		rule.onNodeWithText(text(R.string.menu_objects)).assertExists()
+		rule.onNodeWithText("Import: list.txt").assertExists()
+		rule.onNodeWithText("Import list.txt").assertDoesNotExist()
 	}
 
 	@Test
-	fun `an import lands, turns the bar into Done and opens the single top-level container`() {
+	fun `a word tap flips the row like an armed paste row`() {
+		mover()
+		rule.onNodeWithText("A").performClick()
+		rule.onNodeWithText("B").performClick()
+		rule.waitForIdle()
+
+		rule.onNodeWithText("t").performClick()
+
+		rule.onNodeWithText("w").assertExists()
+	}
+
+	@Test
+	fun `one back press at the root cancels the paste`() {
+		val model = mover()
+
+		rule.runOnIdle { assertEquals(ExplorerViewModel.BackOutcome.HANDLED, model.onBackRequested()) }
+	}
+
+	@Test
+	fun `an import opens its one top-level destination at once`() {
 		val words = (1..10).joinToString("") { "w$it;t$it\n" }
-		var donePath: List<Int>? = null
+		var donePath: ImportTargetViewModel.Request.OpenDestination? = null
 		val model = mover("Kapitel {\n$words}") { donePath = it }
 
 		rule.onNodeWithText(label(R.string.import_here)).performClick()
 		rule.waitForIdle()
+		drainUntil { donePath != null }
 
-		rule.runOnIdle { assertTrue(model.targetState.value.imported) }
 		rule.runOnIdle {
-			// a single top-level chapter opened, the mover shows its words
+			// a single top-level chapter opens, so its destination returns immediately
 			assertEquals((1..10).map { "w$it" }, model.items().map { it.item.name })
 			assertTrue("the reload asks for the list end",
 				model.listState.value.scrollToBottom > 0)
 		}
-		// the revealed end shows the last row. A word shows its translation
-		// by default, so the last row reads t10
+		// the revealed end shows the last row and its translation
 		rule.onNodeWithText("t10").assertIsDisplayed()
-		// the bar offers no second import
-		rule.onNodeWithText(label(R.string.import_here)).assertDoesNotExist()
-		rule.onNodeWithText(label(R.string.done)).performClick()
-		rule.waitForIdle()
-
-		// Done hands the opened path over to the caller
 		val kapitel = ItemRepository.subjects().single { it.name == "Kapitel" }
-		assertEquals(listOf(kapitel.id), donePath)
+		val destination = checkNotNull(donePath)
+		assertEquals(listOf(kapitel.id), destination.path)
+		assertTrue(destination.report.text.isNotBlank())
 	}
 
 	@Test
@@ -190,10 +218,11 @@ class ImportTargetScreenTest {
 			graphs = dependencies.graphQueries,
 		)
 		var exited = false
+		var done = false
 		rule.setContent {
 			ImportTargetScreen(
 				model, dependencies.settings, dependencies.userMessages,
-				onExit = { exited = true }, onDone = {},
+				onExit = { exited = true }, onDone = { done = true },
 			)
 		}
 		rule.waitForIdle()
@@ -210,10 +239,16 @@ class ImportTargetScreenTest {
 			assertFalse("the locked mover keeps the window", exited)
 		}
 
-		// the release lands the file and clears the lock
+		// the release lands the file, returns the destination and clears the lock
 		gate.countDown()
-		drainUntil { model.targetState.value.imported }
+		drainUntil { done }
 		rule.runOnIdle { assertFalse(model.targetState.value.busy) }
+	}
+
+	/** Runs queued io work before draining the screen posts it made. */
+	private fun settle(io: CoroutineDispatcher) {
+		runBlocking { withContext(io) { } }
+		shadowOf(Looper.getMainLooper()).idle()
 	}
 
 	/** Polls the condition between idles, since each idle drains the main queue. */
@@ -228,16 +263,86 @@ class ImportTargetScreenTest {
 	}
 
 	@Test
+	fun `an import cancels a sibling already in flight`() {
+		val io = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+		try {
+			val subjectA = ItemRepository.createSubject("A", null)
+			ItemRepository.createSubject("B", null)
+			val model = ImportTargetViewModel(
+				picked("Kapitel {\nw1;t1\n}"), io,
+				appContext = dependencies.appContext,
+				nameOf = { "list.txt" },
+				settings = dependencies.settings,
+				dataExchange = dependencies.dataExchange,
+				graphs = dependencies.graphQueries,
+			)
+			var donePath: ImportTargetViewModel.Request.OpenDestination? = null
+			rule.setContent {
+				ImportTargetScreen(
+					model, dependencies.settings, dependencies.userMessages,
+					onExit = {}, onDone = { donePath = it },
+				)
+			}
+			rule.waitForIdle()
+			settle(io)
+			model.onItemClick(model.items().single { it.item.name == "A" })
+			settle(io)
+
+			model.openSibling(1)
+			model.importNow()
+			settle(io)
+			drainUntil { donePath != null }
+
+			val chapter = ItemRepository.children(subjectA.id).single { it.name == "Kapitel" }
+			assertEquals(listOf(subjectA.id, chapter.id), checkNotNull(donePath).path)
+		} finally {
+			io.close()
+		}
+	}
+
+	@Test
+	fun `a completed import waits for its resumed host`() {
+		val scenario = ActivityScenario.launch(ComponentActivity::class.java)
+		try {
+			lateinit var model: ImportTargetViewModel
+			var donePath: ImportTargetViewModel.Request.OpenDestination? = null
+			scenario.onActivity { activity ->
+				model = ImportTargetViewModel(
+					picked("Kapitel {\nw1;t1\n}"), Dispatchers.Unconfined,
+					appContext = dependencies.appContext,
+					nameOf = { "list.txt" },
+					settings = dependencies.settings,
+					dataExchange = dependencies.dataExchange,
+					graphs = dependencies.graphQueries,
+				)
+				activity.setContent {
+					ImportTargetScreen(
+						model, dependencies.settings, dependencies.userMessages,
+						onExit = {}, onDone = { donePath = it },
+					)
+				}
+			}
+			scenario.moveToState(Lifecycle.State.CREATED)
+			model.importNow()
+			drainUntil { ItemRepository.subjects().any { it.name == "Kapitel" } }
+			assertNull("the stopped host holds its result", donePath)
+
+			scenario.moveToState(Lifecycle.State.RESUMED)
+
+			drainUntil { donePath != null }
+		} finally {
+			scenario.close()
+		}
+	}
+
+	@Test
 	fun `a failed import keeps the bar, nothing stays busy or imported`() {
 		val model = mover("Haus\n", "Broken.txt")
 
 		rule.onNodeWithText(label(R.string.import_here)).performClick()
 		rule.waitForIdle()
 
-		rule.runOnIdle {
-			assertFalse(model.targetState.value.imported)
-			assertFalse(model.targetState.value.busy)
-		}
+		rule.runOnIdle { assertFalse(model.targetState.value.busy) }
 		// the bar still offers the import
 		rule.onNodeWithText(label(R.string.import_here)).assertExists()
 	}

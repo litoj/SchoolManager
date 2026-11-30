@@ -429,7 +429,7 @@ class FileWorkerTest {
 			GlobalDependencies.appContext, { it.run() }, uri, "list.txt",
 			{ lektion }, { false }, {}, {}, {}, dataExchange, graphs,
 		)
-		worker.onImported = { result -> top = result.topLevel }
+		worker.onImported = { result, _ -> top = result.topLevel }
 
 		worker.start().join()
 

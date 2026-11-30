@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.annotation.VisibleForTesting
 import cz.litoj.schlmgr.data.db.ItemDatabase
 import cz.litoj.schlmgr.data.wordlist.WordListAutoFix
+import cz.litoj.schlmgr.app.UserMessages.UiMessage
 import cz.litoj.schlmgr.data.wordlist.WordListParseException
 import cz.litoj.schlmgr.data.wordlist.WordListWriter
 import cz.litoj.schlmgr.testing.TestEngine
@@ -128,7 +129,7 @@ object Startup {
 
 	@JvmStatic
 	@JvmOverloads
-	fun onImportSuccess(words: Int, chapters: Int, fixes: List<WordListAutoFix> = emptyList()) =
+	fun onImportSuccess(words: Int, chapters: Int, fixes: List<WordListAutoFix> = emptyList()): UiMessage.Text =
 		dependencies.userMessages.onImportSuccess(words, chapters, fixes)
 
 	/**

@@ -96,9 +96,9 @@ class UserMessages(private val appContext: Context) {
 	/** Word-list parse failure with [msg] as both snackbar line and popup body. */
 	fun onParseFail(msg: String) = showMsg(msg, msg)
 
-	fun onImportSuccess(words: Int, chapters: Int, fixes: List<WordListAutoFix> = emptyList()) {
+	fun onImportSuccess(words: Int, chapters: Int, fixes: List<WordListAutoFix> = emptyList()): UiMessage.Text {
 		val msg = stats(R.string.stat_imported, words, chapters) + autoFixSummary(fixes)
-		showMsg(msg, msg + autoFixDetails(fixes))
+		return UiMessage.Text(msg, msg + autoFixDetails(fixes)).also { showMsg(it.text, it.fullText) }
 	}
 
 	/** The count of the self-repaired lines, nothing when the file needed no repair. */

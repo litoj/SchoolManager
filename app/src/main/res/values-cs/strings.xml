@@ -277,6 +277,7 @@
         \nOdpočet posledních 30 sekund bliká červeně.
         \nKaždé slovíčko má 5 sekund plus délka odpovědi krát sekundy na znak.
         \nPožadované varianty přidávají jedno odpověďové pole za každou alternativu a čas násobí 1,5krát za každou další variantu.
+    <string name="paste_status_import">Import: %1$s</string>
         \nZadání ukazuje první řádek popisu slovíčka.
         \nHotovo odešle odpovědi a při chybějících se nejprve zeptá. ZRUŠIT nebo zpět ukončí běh bez hodnocení.
         \nHotovo nebo vypršení času otevře výsledky, kde Opakovat spustí nový test se stejnými zdroji.</string>
@@ -299,7 +300,6 @@
     <string name="export_save">Uložit do souboru</string>
     <string name="more_import">Import</string>
     <string name="import_here">Importovat sem</string>
-    <string name="import_file_title">Import %1$s</string>
     <string name="more_go_to">Přejít na umístění</string>
     <string name="flip_conflicts_title">Kolidující položky</string>
     <string name="flip_conflicts_hint">Neupravené řádky si nechají vnější vazby. Úprava vytvoří pro překlopení kopii.</string>

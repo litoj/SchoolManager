@@ -230,10 +230,11 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A target already of that name takes the content itself, and a reference to that row counts as the same target.
 - A file whose one top-level container bears the target name merges into the target, in both formats.
 - The New palette centre carries the download icon, since it is the only import door.
-- Shared files open the import mover.
+- Shared files open the import mover as an armed paste, with the shared paste header and action strip.
 - The explorer picks the target.
-- One top-level container opens directly, otherwise Done opens the target path.
-- The import result bar shows only Done.
+- One top-level container opens directly, and a successful import returns its destination to the main explorer.
+- The main explorer shows the imported content and report without an intermediate Done screen.
+- Each import carries its own report by id, so a concurrent import cannot replace it and large repair text never enters Binder.
 - The popup title stays generic, the file name belongs to the location line.
 - That line labels both values: `File <name>, line <number>`.
 - Offered fixes come from a single-edit search the parser validates against the whole file.

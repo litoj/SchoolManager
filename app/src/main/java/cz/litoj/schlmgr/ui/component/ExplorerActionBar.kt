@@ -107,7 +107,7 @@ private fun RowScope.OverflowStripButton(
 }
 
 /**
- * The bottom-strip paste actions of an armed move.
+ * The bottom-strip paste actions of an armed move or import.
  * - the armed status reads on the top strip, so the bar carries only the two actions.
  * - [blockedReason] mutes the paste for a target the move refuses, its tap explains.
  */
@@ -118,17 +118,20 @@ fun PasteActionBar(
 	blockedReason: Int,
 	userMessages: UserMessages,
 	modifier: Modifier = Modifier,
+	pasteLabel: Int = R.string.paste,
+	pasteIcon: Int = R.drawable.ic_paste,
+	cancelBlockedReason: Int = 0,
 ) {
 	ActionStrip(modifier) {
 		ActionButton(
 			userMessages,
 			Action(R.drawable.ic_cancel, R.string.objects_cancel, onCancel),
-			0,
+			cancelBlockedReason,
 			Modifier.weight(1f),
 		)
 		ActionButton(
 			userMessages,
-			Action(R.drawable.ic_paste, R.string.paste, onPaste),
+			Action(pasteIcon, pasteLabel, onPaste),
 			blockedReason,
 			Modifier.weight(1f),
 		)
@@ -156,44 +159,6 @@ fun PickerActionBar(
 			0,
 			Modifier.weight(1f),
 		)
-	}
-}
-
-/** The import mover strip: always visible, with the import and done states. */
-@Composable
-fun ImportActionBar(
-	busy: Boolean,
-	imported: Boolean,
-	onCancel: () -> Unit,
-	onImport: () -> Unit,
-	onDone: () -> Unit,
-	userMessages: UserMessages,
-	modifier: Modifier = Modifier,
-) {
-	ActionStrip(modifier) {
-		if (imported) {
-			ActionButton(
-				userMessages,
-				Action(R.drawable.ic_check, R.string.done, onDone),
-				0,
-				Modifier.weight(1f),
-			)
-		} else {
-			// a busy mover keeps both buttons in place, so cancel and import explain their wait
-			val blockedReason = if (busy) R.string.unavailable_import_busy else 0
-			ActionButton(
-				userMessages,
-				Action(R.drawable.ic_cancel, R.string.objects_cancel, onCancel),
-				blockedReason,
-				Modifier.weight(1f),
-			)
-			ActionButton(
-				userMessages,
-				Action(0, R.string.import_here, onImport),
-				blockedReason,
-				Modifier.weight(1f),
-			)
-		}
 	}
 }
 

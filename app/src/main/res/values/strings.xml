@@ -262,6 +262,7 @@
         \nA settings switch turns on diacritic-insensitive search.</string>
     <string name="help_select">Editing</string>
     <string name="help_select_delete">Deletes the selected items after the confirmation.</string>
+    <string name="paste_status_import">Import: %1$s</string>
     <string name="help_select_edit">Edit opens the single selected item. OK saves the changes.</string>
     <string name="help_select_how">Long-press the first row starts a selection. A tap on the type icon toggles a row while it runs.
         \nA drag from an unselected row selects a range.
@@ -312,7 +313,6 @@
     <string name="export_save">Save to file</string>
     <string name="more_import">Import</string>
     <string name="import_here">Import here</string>
-    <string name="import_file_title">Import %1$s</string>
     <string name="more_go_to">Go to location</string>
     <string name="flip_conflicts_title">Conflicting items</string>
     <string name="flip_conflicts_hint">Untouched rows keep their outside links. Edit a row to give the flip a copy.</string>

@@ -6,6 +6,7 @@ import cz.litoj.schlmgr.R
 import cz.litoj.schlmgr.app.FileProgress
 import cz.litoj.schlmgr.app.FileText
 import cz.litoj.schlmgr.app.Startup
+import cz.litoj.schlmgr.app.UserMessages.UiMessage
 import cz.litoj.schlmgr.data.DataExchangeService
 import cz.litoj.schlmgr.data.DataImporter
 import cz.litoj.schlmgr.data.GraphQueries
@@ -30,10 +31,9 @@ abstract class FileWorker(
 ) {
 	/**
 	 * The import result callback, set before start.
-	 * - it runs on the worker thread.
-	 * - the import mover uses it to open a single imported container.
+	 * - it runs on the worker thread with the matching destination and report.
 	 */
-	var onImported: ((ImportResult) -> Unit)? = null
+	var onImported: ((ImportResult, UiMessage.Text) -> Unit)? = null
 
 	/**
 	 * The door that runs this import again on a file the user has fixed, set before start.
@@ -101,8 +101,8 @@ abstract class FileWorker(
 	protected fun notifyImported(result: ImportResult, fixes: List<WordListAutoFix> = emptyList()) {
 		// the stored file needs no editor any more, so its held grant leaves here
 		sourceUri?.let { FileGateway.releaseEdit(appContext, it) }
-		Startup.onImportSuccess(result.words, result.chapters, fixes)
-		onImported?.invoke(result)
+		val report = Startup.onImportSuccess(result.words, result.chapters, fixes)
+		onImported?.invoke(result, report)
 	}
 }
 

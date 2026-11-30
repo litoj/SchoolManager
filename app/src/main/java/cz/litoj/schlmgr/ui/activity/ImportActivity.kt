@@ -24,7 +24,7 @@ import cz.litoj.schlmgr.ui.shell.StatusBarBand
 /**
  * The share and open-with entry: a picked file lands through the import mover.
  * - the target screen owns the explorer and the import action.
- * - the activity only hands the incoming URI over and finishes after Done or Cancel.
+ * - the activity only hands the incoming URI over and finishes after a successful import or Cancel.
  */
 class ImportActivity : ComponentActivity() {
 
@@ -72,8 +72,9 @@ class ImportActivity : ComponentActivity() {
 		importUri.value = sharedUri(intent) ?: importUri.value
 	}
 
-	/** Done hands the destination to the main screen, which reloads and scrolls to the rows. */
-	private fun openMain(path: List<Int>) {
+	/** Success hands the destination to the main screen, which reloads and scrolls to the rows. */
+	private fun openMain(destination: ImportTargetViewModel.Request.OpenDestination) {
+		val reportId = MainActivity.registerImportReport(this, destination.report)
 		startActivity(
 			Intent(this, MainActivity::class.java).apply {
 				// the mover lives in the task of the sharing app, so NEW_TASK
@@ -83,8 +84,9 @@ class ImportActivity : ComponentActivity() {
 						Intent.FLAG_ACTIVITY_CLEAR_TOP or
 						Intent.FLAG_ACTIVITY_SINGLE_TOP
 				)
-				putIntegerArrayListExtra(MainActivity.EXTRA_PATH, ArrayList(path))
+				putIntegerArrayListExtra(MainActivity.EXTRA_PATH, ArrayList(destination.path))
 				putExtra(MainActivity.EXTRA_SCROLL, true)
+				putExtra(MainActivity.EXTRA_REPORT_ID, reportId)
 			},
 		)
 		finish()

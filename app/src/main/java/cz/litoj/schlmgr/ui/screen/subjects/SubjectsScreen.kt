@@ -22,7 +22,9 @@ import cz.litoj.schlmgr.R
 import cz.litoj.schlmgr.app.Settings
 import cz.litoj.schlmgr.app.UserMessages
 import cz.litoj.schlmgr.data.transfer.FileGateway
+import cz.litoj.schlmgr.ui.component.ExplorerPasteHeader
 import cz.litoj.schlmgr.ui.component.ExplorerSearchControls
+import cz.litoj.schlmgr.ui.activity.MainActivity
 import cz.litoj.schlmgr.ui.popup.ContinuePopup
 import cz.litoj.schlmgr.ui.popup.CreatorContent
 import cz.litoj.schlmgr.ui.popup.CreatorPopup
@@ -31,6 +33,7 @@ import cz.litoj.schlmgr.ui.popup.ReferencePopup
 import cz.litoj.schlmgr.ui.popup.SourcePickPopup
 import cz.litoj.schlmgr.ui.shell.ExplorerBackHandler
 import cz.litoj.schlmgr.ui.shell.MainLaunchTarget
+import cz.litoj.schlmgr.ui.shell.PendingLaunchTargets
 import cz.litoj.schlmgr.ui.shell.TopBar
 import cz.litoj.schlmgr.ui.shell.TopBarNav
 import cz.litoj.schlmgr.ui.shell.headerShadow
@@ -57,8 +60,8 @@ fun SubjectsScreen(
 	openDrawer: () -> Unit,
 	onOpenTest: () -> Unit,
 	onExitApp: () -> Unit,
-	launchTarget: MainLaunchTarget? = null,
-	onLaunchHandled: () -> Unit = {},
+	launchTarget: PendingLaunchTargets? = null,
+	onLaunchHandled: (MainLaunchTarget) -> Unit = {},
 	onPickReferences: () -> Unit = {},
 ) {
 	val context = LocalContext.current
@@ -151,29 +154,36 @@ fun SubjectsScreen(
 
 	// the import mover hands over its destination after the worker finished.
 	LaunchedEffect(launchTarget) {
-		val target = launchTarget ?: return@LaunchedEffect
+		val target = launchTarget?.next() ?: return@LaunchedEffect
 		viewModel.openImportTarget(target.path, target.scrollToBottom)
-		onLaunchHandled()
+		target.report?.let {
+			userMessages.showMsg(it.text, it.fullText)
+			MainActivity.completeImportReport(context, target.reportId)
+		}
+		onLaunchHandled(target)
 	}
 
 	ExplorerBackHandler(viewModel, onExitApp)
 
 	BoxWithConstraints(Modifier.fillMaxSize()) {
 		Column(Modifier.fillMaxSize()) {
-		TopBar {
-			// the arrow leaves the deepest layer: the field, a selection or an armed move
+		if (viewModel.pasteArmed) {
+			ExplorerPasteHeader(
+				viewModel, settings, userMessages, title,
+				onCancel = viewModel::cancelPaste,
+			)
+		} else TopBar {
+			// the arrow leaves a field or selection, otherwise it opens the drawer
 			TopBarNav(
 				userMessages = userMessages,
-				up = fieldOpen || selecting || viewModel.pasteArmed,
+				up = fieldOpen || selecting,
 				onNavigate = when {
 					fieldOpen -> viewModel::cancelSearch
 					selecting -> viewModel::clearSelection
-					viewModel.pasteArmed -> viewModel::cancelPaste
 					else -> openDrawer
 				},
 				contentDescription = stringResource(
-					if (fieldOpen || selecting || viewModel.pasteArmed) R.string.back
-					else R.string.menu_label,
+					if (fieldOpen || selecting) R.string.back else R.string.menu_label,
 				),
 			)
 		ExplorerSearchControls(

@@ -41,6 +41,9 @@ abstract class ExplorerViewModel<R>(
 ) : ViewModel() {
 
 	/** The content switch that every navigation funnels through. */
+	/** Stops a pending sibling landing before a caller captures the current path. */
+	protected fun cancelPendingNavigation() = navigation.invalidate()
+
 	protected open fun setContent(container: DbItem?, pulseItemId: Int? = null) {
 		// any newer navigation supersedes a pending sibling read, even over the same row
 		navigation.invalidate()

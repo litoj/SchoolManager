@@ -48,8 +48,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun SchlMgrApp(
 	dependencies: AppDependencies,
-	launchTarget: MainLaunchTarget? = null,
-	onLaunchHandled: () -> Unit = {},
+	launchTarget: PendingLaunchTargets? = null,
+	onLaunchHandled: (MainLaunchTarget) -> Unit = {},
 ) {
 	// the presses of the app arm faster than the platform default, see [QuickLongPress]
 	val system = LocalViewConfiguration.current
@@ -88,7 +88,7 @@ fun SchlMgrApp(
 
 		// an import Done returns to the subjects screen, which applies the target path.
 		LaunchedEffect(launchTarget) {
-			if (launchTarget != null) navController.navigate(Destination.SUBJECTS.name) {
+			if (launchTarget?.next() != null) navController.navigate(Destination.SUBJECTS.name) {
 				popUpTo(Destination.SUBJECTS.name) {
 					inclusive = false
 					saveState = false
