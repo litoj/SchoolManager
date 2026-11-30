@@ -94,17 +94,17 @@ fun messageSnackbarHost(userMessages: UserMessages): SnackbarHostState {
 	return snackbar
 }
 
-/** Every message stays for [SNACKBAR_MS], so no notice lingers over the screen it reports. */
+/** Only a passive message leaves through the short window or a tap. */
 private const val SNACKBAR_MS = 2_000L
 
-/** A message without an action dismisses on a tap, while action buttons keep their clicks. */
+/** A message without an action dismisses on a tap, while an action keeps its message available. */
 @Composable
 fun MessageSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
 	val current = hostState.currentSnackbarData
 	val accessibility = LocalAccessibilityManager.current
 	// Material offers only fixed durations, so the host owns the short window
 	LaunchedEffect(current, accessibility) {
-		if (current != null) {
+		if (current != null && current.actionLabel == null) {
 			// a screen reader setting may stretch the short window
 			val timeout = accessibility?.calculateRecommendedTimeoutMillis(
 				SNACKBAR_MS, true, true, current.actionLabel != null) ?: SNACKBAR_MS

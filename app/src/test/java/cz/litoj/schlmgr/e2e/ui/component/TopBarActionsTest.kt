@@ -110,17 +110,18 @@ class TopBarActionsTest {
 	}
 
 	@Test
-	fun `a bar that holds only some icons keeps them all in more`() {
+	fun `a partial bar keeps the fitting icons and moves the rest into more`() {
 		show(
 			listOf(
 				MenuEntry(1, R.string.search, icon = R.drawable.ic_search),
 				MenuEntry(2, R.string.more_import, icon = R.drawable.ic_download),
 				MenuEntry(3, R.string.sort, icon = R.drawable.ic_sort_black),
 			),
+			width = 300.dp,
 		)
 
-		// two slots for three icons, so a partial row would split the list controls
-		rule.onNodeWithContentDescription("Search").assertDoesNotExist()
+		// two slots for three icons keep only the first glyph on the bar
+		rule.onNodeWithContentDescription("Search").assertExists()
 		rule.onNodeWithContentDescription("Import").assertDoesNotExist()
 		openMore()
 		rule.onNodeWithText("Sort by").assertExists()

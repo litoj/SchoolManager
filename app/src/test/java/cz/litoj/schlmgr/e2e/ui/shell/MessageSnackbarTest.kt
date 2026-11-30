@@ -139,12 +139,15 @@ class MessageSnackbarTest {
 	}
 
 	@Test
-	fun `a removal leaves after its short window`() {
+	fun `a message with an action stays until the action is used`() {
 		undoable("first")
 
 		rule.mainClock.advanceTimeBy(SNACKBAR_MS)
 		settle()
 
+		rule.onNodeWithText("Removed: first").assertExists()
+		rule.onNodeWithText("Undo").performClick()
+		settle()
 		rule.onNodeWithText("Removed: first").assertDoesNotExist()
 	}
 

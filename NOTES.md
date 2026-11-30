@@ -173,7 +173,7 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A filter shows as a chip under the header, its body opens the editor, its mark drops it.
 - The closed filter icon sits beside sort, and its dropdown lists the tags.
 - An open search field puts that parent in the search slot and removes its overflow copy.
-- The list icons show together or all wait in More, so a narrow phone shows only the pinned control.
+- The list icons fill the available slots and More holds only the rest.
 - A tag pick opens the editor on that tag, or on its set filter.
 - Description stays in the editor only, the dropdown keeps the important tags.
 - A filter applied from a plain list shows its results without opening the field, while an open field keeps its mode and regains focus.
@@ -369,8 +369,8 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - Required creator hints append a red asterisk while their default text is visible.
 - A new word swaps with its translations through the button beside its name, exchanging escaped-backslash lists both ways.
 - The creator name hint names the created or edited type.
-- A passive message snackbar leaves on a tap, an action one answers only through its action.
-- Every snackbar leaves after 2 s, whatever its text or action.
+- A passive message snackbar leaves on a tap or after 2 s.
+- An action snackbar answers only through its action, with no timeout.
 - A dialog confirms with the shared `OK`, its button never repeats the action name.
 
 ### Theme

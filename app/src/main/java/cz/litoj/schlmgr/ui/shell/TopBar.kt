@@ -162,8 +162,8 @@ fun RowScope.TopBarIconButton(
 }
 
 /**
- * The actions show as icons when all fit, otherwise More holds every one.
- * - a partial row would split the list controls, so a narrow bar keeps only its pinned icons.
+ * The actions show as many icons as fit, and More holds the rest.
+ * - a narrow bar keeps its fitting icons instead of dropping the whole group.
  * - a row without a glyph stays in the menu, where its text names it.
  */
 @Composable
@@ -180,8 +180,7 @@ fun RowScope.TopBarActions(
 		reservedWidth = TopBarSizes.reserved(pinned),
 		slotWidth = TopBarSizes.action,
 	)
-	val icons = entries.indices.filter { entries[it].icon != 0 }
-	val direct = if (icons.size <= layout.direct) icons else emptyList()
+	val direct = entries.indices.filter { entries[it].icon != 0 }.take(layout.direct)
 	direct.forEach { TopBarEntryAction(entries[it], userMessages, onPick) }
 	if (direct.size < entries.size) {
 		TopBarMoreButton(

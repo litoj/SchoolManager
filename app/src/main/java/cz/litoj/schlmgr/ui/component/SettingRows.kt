@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
@@ -179,6 +180,7 @@ fun SettingSliderRow(
 		}
 		Slider(
 			value = value.toFloat(),
+			modifier = Modifier.height(24.dp),
 			onValueChange = { onValueChange(it.roundToInt().coerceIn(valueRange)) },
 			valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
 			colors = SliderDefaults.colors(
