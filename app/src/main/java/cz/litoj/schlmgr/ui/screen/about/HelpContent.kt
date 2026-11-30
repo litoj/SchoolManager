@@ -37,55 +37,20 @@ class HelpSection(
 
 internal val sections = listOf(
 	HelpSection(
-		R.string.help_create, intro = R.string.help_create_how, icon = R.drawable.ic_add_black,
-		children = listOf(
-			HelpSection(R.string.help_create_mch, paths = listOf(R.array.help_path_create_mch), icon = R.drawable.ic_subject),
-			HelpSection(R.string.help_create_ch, paths = listOf(R.array.help_path_create_chapter), icon = R.drawable.ic_chapter),
-			HelpSection(R.string.help_create_word, R.string.help_create_word_how, paths = listOf(R.array.help_path_create_word), icon = R.drawable.ic_word),
-			HelpSection(R.string.help_create_note, R.string.help_create_note_how, paths = listOf(R.array.help_path_create_note), icon = R.drawable.ic_note),
-		),
-	),
-	HelpSection(
 		R.string.help_select, intro = R.string.help_select_how, icon = R.drawable.ic_select_black,
 		children = listOf(
-			SelectionAction.DELETE.action.let { HelpSection(it.label, R.string.help_select_delete, icon = it.icon) },
 			SelectionAction.CUT.action.let { HelpSection(it.label, R.string.help_select_move, icon = it.icon) },
-			SelectionAction.REFERENCE.action.let { HelpSection(it.label, it.description, icon = it.icon) },
-			SelectionAction.EDIT.action.let { HelpSection(it.label, R.string.help_select_edit, icon = it.icon) },
-			SelectionAction.FLIP.action.let { HelpSection(it.label, it.description, icon = it.icon) },
 		),
 	),
+	HelpSection(R.string.help_search, intro = R.string.help_search_how, icon = R.drawable.ic_search),
 	HelpSection(
-		R.string.help_search, intro = R.string.help_search_how, icon = R.drawable.ic_search,
-		children = listOf(
-			SelectionAction.GOTO.action.let { HelpSection(it.label, it.description, icon = it.icon) },
-		),
-	),
-	HelpSection(
-		R.string.help_test, intro = R.string.help_test_how, icon = R.drawable.ic_test,
+		R.string.help_test, icon = R.drawable.ic_test,
 		children = listOf(
 			HelpSection(R.string.help_test_select, R.string.help_test_select_how),
 			HelpSection(R.string.help_test_run, R.string.help_test_run_how),
 		),
 	),
-	HelpSection(
-		R.string.help_extra, intro = R.string.help_extra_how, icon = R.drawable.ic_extra,
-		children = listOf(
-			HelpSection(R.string.help_extra_rate, R.string.help_extra_rate_how),
-			HelpSection(R.string.help_extra_naming, R.string.help_extra_naming_how,
-				examples = R.string.help_extra_naming_examples),
-			HelpSection(
-				R.string.help_extra_words_import, R.string.help_extra_words_import_how,
-				paths = listOf(R.array.help_path_import_new, R.array.help_path_import),
-				icon = R.drawable.ic_download,
-			),
-			HelpSection(
-				R.string.help_extra_words_export, R.string.help_extra_words_export_how,
-				paths = listOf(R.array.help_path_export),
-				icon = SelectionAction.EXPORT.action.icon,
-			),
-		),
-	),
+	HelpSection(R.string.help_extra_rate, R.string.help_extra_rate_how),
 )
 
 /** A block of literal text, set apart from the explanation around it. */

@@ -197,69 +197,24 @@
         <item quantity="other">%1$d položek</item>
     </plurals>
     <string name="help">Nápověda</string>
-    <string name="help_create">Vytváření položek</string>
-    <string name="help_create_ch">Kapitoly</string>
-    <string name="help_create_how">Tlačítko Nový rozloží typy otevřené obrazovky. Přetažení vybere typ hned, klepnutí nechá paletu stát s Importem uprostřed.
-        \nTlačítko se při posouvání seznamu dolů schová.
-        \nTvůrce má název, popis a u slovíčka také překlady.</string>
-    <string name="help_create_mch">Předměty</string>
-    <string name="help_create_note">Poznámky</string>
-    <string name="help_create_note_how">Poznámka nese název a popis a slouží pro text, který není slovíčkem, například pravidlo gramatiky.
-        \nKlepnutí na poznámku zkopíruje její text.</string>
-    <string name="help_create_word">Slovíčka</string>
-    <string name="help_create_word_how">Pod poli sedí ikona přidání, která přidá další překlad.
-        \nPřeklad má svůj název a volitelné poznámky.
-        \nIkona zrušení vpravo od překladu ho odstraní.</string>
-    <string name="help_extra">Další užitečné funkce</string>
-    <string name="help_extra_how">Pár funkcí je snadné přehlédnout. Zde jsou.</string>
     <string name="help_extra_rate">Barvy úspěšnosti</string>
     <string name="help_extra_rate_how">Pásek vedle každého řádku barví jeho úspěšnost ze všech testů.
         \nŘádek bez testu zůstává neobarvený, nic správně je červené, půlka žlutá, všechno správně zelené.
-        \nMezi tím se barva míchá, takže každý test ji posune.
-        \nČervené a ještě nezkoušené řádky chtějí ještě procvičit.</string>
-    <string name="help_extra_naming">Varianty názvů</string>
-    <string name="help_extra_naming_how">Lomítko nabízí dvě varianty názvu, závorky seskupí celou variantu.
-        \nSlovíčko i jeho překlady je mohou použít.</string>
-    <string name="help_extra_naming_examples">oni/ony jdou = \'oni jdou\', nebo \'ony jdou\'
-        \n(Já jdu)/(Ty jdeš). = \'Já jdu.\', nebo \'Ty jdeš.\'</string>
-    <string name="help_extra_words_export">Export položek</string>
-    <string name="help_extra_words_export_how">Menu zobrazí Export jen při vybraných řádcích.\nExport zahrne každý vybraný řádek kromě překladů.\nSoubor se slovíčky: kompaktní, bez úspěšnosti a odkazů.\nSoubor JSON: úplný, včetně úspěšnosti, poznámek a odkazů.</string>
-    <string name="help_extra_words_import">Import položek</string>
-    <string name="help_extra_words_import_how">Slovíčka mimo kapitolu se importují do kapitoly pojmenované podle souboru.\nNa obrazovce předmětů je to předmět.\nKontejner toho jména převezme slovíčka sám.\nSoubor zabalený do jména otevřeného kontejneru ho naplní.\nChyba uvádí soubor a řádek. Opravte řádek a zvolte soubor znovu.</string>
-    <string name="help_import_format">Formát souboru</string>
-    <string name="help_import_format_body">Kapitola: název { a } na samostatných řádcích.
-        \nSlovíčko: slovíčko = překlad.
-        \nPoznámka: = text [popis].
-        \nMezi názvem slovíčka a překladem je = nebo ;.
-        \nPopis: [text] za názvem.
-        \nVarianty: první\\druhý.
-        \n\nKapitel 1 {
-        \n\tder Hund = pes
-        \n\tdie Katze = kočka
-        \n}</string>
+        \nMezi tím se barva míchá, takže každý test ji posune.</string>
     <string name="help_no_match">Odpovídající nápověda neexistuje.</string>
     <string name="help_search">Vyhledávání</string>
     <string name="help_search_hint">Hledat v nápovědě</string>
-    <string name="help_search_how">Hledání najde názvy a překlady v otevřeném předmětu.
-        \nIkona filtru vedle řazení přidá filtr, štítky pod hlavičkou pojmenují filtry, se kterými hledání běží.
-        \nKlepnutí na štítek filtr znovu otevře, křížek ho odebere.
-        \nHledání vyhoví textu pole i všem filtrům najednou.
-        \nVýsledek hledání slovíčka zobrazuje jeho překlady přímo, přepínač v nastavení to vypne.
-        \nHledání spuštěné s vybranými řádky čte jen tyto řádky a jejich obsah.
-        \nPřepínač v nastavení zapne vyhledávání bez diakritiky.</string>
+    <string name="help_search_how">Hledání spuštěné s vybranými řádky čte jen tyto řádky a jejich obsah.</string>
     <string name="help_select">Upravování</string>
-    <string name="help_select_delete">Smaže vybrané položky po potvrzení.</string>
-    <string name="help_select_edit">Upravit otevře jedinou vybranou položku. OK uloží změny.</string>
     <string name="help_select_how">Dlouhý stisk prvního řádku spustí výběr. Klepnutí na ikonu typu řádek přepne, dokud výběr trvá.
         \nTažením z nevybraného řádku vyberete rozsah.
         \nTažením vybraného řádku ho přesunete tam, kde má seznam pořadí.
-        \nZaškrtnutí vpravo nahoře vybere vše nebo výběr ukončí. Ukončí ho i zpět.</string>
-    <string name="help_select_move">Vyjmout vezme vybrané řádky a zobrazí vkládací lištu. Otevřete cíl a stiskněte Vložit.
-        \nPřesun přežije přepnutí kapitoly.
+        \nZaškrtnutí vpravo nahoře vybere vše nebo výběr ukončí. Ukončí ho i zpět.
+        \nKlepnutí na poznámku zkopíruje její text.</string>
+    <string name="help_select_move">Přesun přežije přepnutí kapitoly.
         \nDlouhý stisk nebo ikona řádku v libovolné kapitole přidá řádek k přesunu nebo ho odebere, Odkázat funguje stejně.
         \nKlepnutí nebo tažení po vybraném řádku znaménko odebere, takže řádky pod ním z přesunu vypadnou.</string>
     <string name="help_test">Testy</string>
-    <string name="help_test_how">Test se ptá na slovíčka ze zvolených zdrojů.</string>
     <string name="help_test_results">Výsledky testu</string>
     <string name="test_results_help_band">Pásek vlevo barví podle počtu vpravo.
         \nPůl správně je žlutá, horší červená, lepší zelená.
@@ -271,16 +226,10 @@
     <string name="test_results_help_answer">vždy šprávně</string>
     <string name="test_results_help_target">vždy správně</string>
     <string name="help_test_run">Průběh testu</string>
-    <string name="help_test_run_how">Začít potřebuje aspoň jeden zdroj. Každé slovíčko je zadáno jednou v zamíchaném pořadí.
-        \nSlovíčka se stejnou sadou překladů sdílí jedno zadání. Opakovaná odpověď uspěje jen jednou.
+    <string name="help_test_run_how">Slovíčka se stejnou sadou překladů sdílí jedno zadání. Opakovaná odpověď uspěje jen jednou.
         \nKaždé synonymum se hodnotí zvlášť.
-        \nOdpočet posledních 30 sekund bliká červeně.
         \nKaždé slovíčko má 5 sekund plus délka odpovědi krát sekundy na znak.
-        \nPožadované varianty přidávají jedno odpověďové pole za každou alternativu a čas násobí 1,5krát za každou další variantu.
-    <string name="paste_status_import">Import: %1$s</string>
-        \nZadání ukazuje první řádek popisu slovíčka.
-        \nHotovo odešle odpovědi a při chybějících se nejprve zeptá. ZRUŠIT nebo zpět ukončí běh bez hodnocení.
-        \nHotovo nebo vypršení času otevře výsledky, kde Opakovat spustí nový test se stejnými zdroji.</string>
+        \nPožadované varianty přidávají jedno odpověďové pole za každou alternativu a čas násobí 1,5krát za každou další variantu.</string>
     <string name="help_test_select">Výběr položek do testu</string>
     <string name="help_test_select_how">Otestovat nahradí zdroje vybranými řádky, Přidat do testu je zachová a přidá k nim výběr.</string>
     <string name="menu_label">Menu</string>
@@ -328,13 +277,13 @@
     <string name="paste">Vložit</string>
     <string name="paste_status_references">Odkazy: %1$d</string>
     <string name="paste_status_move">Přesun: %1$d</string>
+    <string name="paste_status_import">Import: %1$s</string>
     <string name="popup_copy">Kopírovat</string>
     <string name="popup_save_retry">Opravit a importovat</string>
     <string name="popup_save_failed">Soubor text odmítl, nic se nezměnilo</string>
     <string name="popup_copy_failed">Kopírování do schránky se nezdařilo</string>
     <string name="popup_copy_truncated">[kopie byla zkrácena — text je pro schránku příliš dlouhý]</string>
     <string name="press_exit">Stiskněte ještě jednou pro ukončení</string>
-    <string name="setts_act_add_to_test">Přidá vybrané řádky ke stávajícím zdrojům testu</string>
     <string name="notification_permission_allow">Povolit</string>
     <string name="notification_permission_body">Dlouhé importy, exporty a mazání ukazují průběh v oznámení, i když používáte jinou aplikaci. Bez tohoto oprávnění proběhnou také, ale bez ukazatele průběhu.</string>
     <!-- The button follows the system permission dialog, so it names the action, not the permission. -->
@@ -362,7 +311,6 @@
     <string name="setts_band_intensity_hint">Nejvyšší krytí pásku úspěšnosti. Řádek se třemi a více testy tmavne červeně s každým neúspěchem.</string>
     <string name="value_percent">%1$d %%</string>
     <string name="setts_test_amount">Slovíčka na test</string>
-    <string name="test_advanced">Pokročilé nastavení</string>
     <string name="setts_test_variants">Požadovat všechny varianty názvu</string>
     <string name="setts_test_variants_hint">Slovíčko A/B vyžaduje A i B, každé na vlastním řádku. Čas roste 1,5krát na každou další variantu.</string>
     <string name="setts_test_time">Sekundy na znak</string>
@@ -386,6 +334,7 @@
     <string name="setts_place_search">lišta hledání</string>
     <string name="setts_place_more">menu více</string>
     <string name="setts_act_test">Spustí test z vybraných řádků</string>
+    <string name="setts_act_add_to_test">Přidá vybrané řádky ke stávajícím zdrojům testu</string>
     <string name="setts_act_cut">Přenese řádky do jiné složky ve stejném předmětu</string>
     <string name="setts_act_edit">Otevře jediný vybraný řádek k úpravám</string>
     <string name="setts_act_delete">Smaže vybrané řádky</string>
@@ -413,6 +362,7 @@
     <string name="test_dir_reverse">Překlad</string>
     <string name="test_clever">Upřednostnit slabá slovíčka</string>
     <string name="test_clever_hint">Začne nejslabšími a nejméně testovanými slovíčky.</string>
+    <string name="test_advanced">Pokročilé nastavení</string>
     <string name="test_variants_word">Varianta slovíčka</string>
     <string name="test_variants_translation">Varianta překladu</string>
     <plurals name="test_blank_answers">
