@@ -28,7 +28,7 @@ enum class ExplorerAction(
 	SORT_DEFAULT(17, R.string.sort_default),
 	SORT_PRIORITY(19, R.string.sort_priority),
 	TEST(20, R.string.select_test, R.drawable.ic_test, R.string.setts_act_test),
-	CUT(21, R.string.cut, R.drawable.ic_cut, R.string.setts_act_cut),
+	CUT(21, R.string.cut, R.drawable.ic_move, R.string.setts_act_cut),
 	EDIT(22, R.string.edit, R.drawable.ic_edit, R.string.setts_act_edit),
 	GOTO(23, R.string.more_go_to, R.drawable.ic_goto, R.string.setts_act_goto),
 	DELETE(24, R.string.delete, R.drawable.ic_delete, R.string.setts_act_delete),
@@ -39,6 +39,7 @@ enum class ExplorerAction(
 	FILTER_TESTED(29, filterTag = SearchTag.TESTED),
 	SELECT_ALL(30, R.string.select_all, R.drawable.ic_check_all),
 	SORT_RANDOM(31, R.string.sort_random),
+	ADD_TO_TEST(32, R.string.action_add_to_test, R.drawable.ic_test, R.string.setts_act_add_to_test),
 	;
 
 	companion object {

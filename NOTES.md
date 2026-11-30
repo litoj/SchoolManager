@@ -85,6 +85,7 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A picker row tap opens or flips an unpicked row, and takes a pick back otherwise.
 - A chosen action ends the selection, whether it runs or refuses.
 - The strip fits as many configured actions as width allows, and More holds the rest.
+- Add to test joins old action orders at the end, so the existing strip actions keep their places.
 - A top-bar action without an icon always goes to the More menu, which shows its text.
 - The view model names the menu kind, the search door and the file doors of its own list.
 - One menu door serves every host, so no screen picks a menu kind by hand.
@@ -98,7 +99,7 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A strip label stays centered and ellipsizes when its slot cannot hold the full text.
 - A label with no glyph keeps the glyph slot, so one strip never splits its labels.
 - The top More button hides while a selection runs.
-- Cut applies only to a browse list.
+- Move applies only to a browse list.
 - The settings editor names the strips that show each action at the current width.
 - Top actions estimate capacity at 1.2 per slot, while titles and search keep 96 dp of intrinsic minimum space.
 - One pinned top-bar slot switches from Search to Filter while the field is open.
@@ -302,6 +303,8 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - Clever mode ranks by urgency, otherwise the pick is random.
 - The setup screen carries that switch, and its last pick returns with the next setup.
 - The setup rows name their units, and captions derive the pool and total time.
+- Test replaces the sources with its selection, while Add to test appends its selection.
+- Amount, time and clever ordering fold under Advanced, testers were distracted by them.
 - The tested side row flips on tap, starting from the setting in a fresh setup, with the word side as default.
 - Start waits for a source and says why.
 - Unavailable Start fades the whole button once.

@@ -31,6 +31,7 @@ object MenuId {
 	val SORT_PRIORITY = ExplorerAction.SORT_PRIORITY.menuId
 	val SORT_RANDOM = ExplorerAction.SORT_RANDOM.menuId
 	val TEST = ExplorerAction.TEST.menuId
+	val ADD_TO_TEST = ExplorerAction.ADD_TO_TEST.menuId
 	val CUT = ExplorerAction.CUT.menuId
 	val EDIT = ExplorerAction.EDIT.menuId
 	val GOTO = ExplorerAction.GOTO.menuId

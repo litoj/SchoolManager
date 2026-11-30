@@ -1,6 +1,7 @@
 <resources>
     <string name="action_full_text">Full Text</string>
     <string name="action_reference">Reference</string>
+    <string name="action_add_to_test">Add to test</string>
     <string name="action_flip">Flip translations</string>
     <string name="action_sw_success">" written with success"</string>
     <string name="action_share">Share</string>
@@ -13,7 +14,7 @@
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="continue_delete">Do you really want to delete the selected items?</string>
-    <string name="cut">Cut</string>
+    <string name="cut">Move</string>
     <string name="data_rate">"Success rate: %1$d%%"</string>
     <string name="data_untested">Success rate: Untested</string>
     <string name="data_search_results">"Results: %1$d"</string>
@@ -293,9 +294,7 @@
         \nDone submits and asks first when answers are missing. ABORT or Back ends without grading.
         \nDone or the timeout opens the report, where Retake runs a new test on the same sources.</string>
     <string name="help_test_select">Selecting items for the test</string>
-    <string name="help_test_select_how">Add source opens the picker. Long-press a row or tap its type icon to pick it, then Select.
-        \nA tap on a picked row takes the pick back.
-        \nAll sources must belong to one subject.</string>
+    <string name="help_test_select_how">Test replaces the sources with the selected rows, while Add to test keeps them and adds the selection.</string>
     <string name="menu_label">Menu</string>
     <string name="menu_about">Help &amp; About</string>
     <string name="menu_objects">Subjects</string>
@@ -320,6 +319,7 @@
     <string name="flip_conflicts_blank">Every conflicting item needs a name</string>
     <string name="flip_conflicts_help">Each row is a word or a translation that reaches past the selection.
         \nA word row lives in folders outside the selection too, so the flip would change them. A translation row is shared with words outside, so the flip would copy it and the sharing would end.
+    <string name="setts_act_add_to_test">Adds the selected rows to the sources already in the test</string>
         \nAn untouched row keeps the relation, so everything it reaches outside joins the flip. The check runs again after every round, untouched rows can bring new ones.
         \nAn edited row gives the flip a copy with the new contents, the outside keeps the original.
         \nA space behind the name is the invisible edit: the copy keeps the trimmed name and only the row detaches.
@@ -343,10 +343,11 @@
     <string name="paste_status_references">References: %1$d</string>
     <string name="paste_status_move">Move: %1$d</string>
     <string name="popup_copy">Copy</string>
-    <string name="popup_save_retry">Save and import again</string>
+    <string name="popup_save_retry">Fix and import</string>
     <string name="popup_save_failed">The file refused the text, nothing was changed</string>
     <string name="popup_copy_failed">Copying to the clipboard failed</string>
     <string name="popup_copy_truncated">[the copy was truncated — the text is too long for the clipboard]</string>
+    <string name="test_advanced">Advanced settings</string>
     <string name="press_exit">Press again to exit</string>
     <string name="notification_permission_allow">Allow</string>
     <string name="notification_permission_body">Long imports, exports and deletions show their progress in a notification, even while you use another app. Without this permission they still run, but you get no progress bar.</string>

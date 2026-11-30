@@ -1,6 +1,7 @@
 package cz.litoj.schlmgr.unit.ui.viewmodel
 
 import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
+import cz.litoj.schlmgr.ui.viewmodel.SelectionAction.ADD_TO_TEST
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction.DELETE
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction.EDIT
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction.EXPORT
@@ -17,6 +18,12 @@ class ActionConfigTest {
 	private val default = ActionConfig(ActionConfig.DEFAULT_ORDER)
 
 	@Test
+	fun `the default browse bar keeps delete and leaves add to test last in more`() {
+		assertEquals(listOf(TEST, CUT, EDIT, DELETE), default.bar(false, direct = 4))
+		assertEquals(listOf(REFERENCE, FLIP, EXPORT, ADD_TO_TEST), default.overflow(false, direct = 4))
+	}
+
+	@Test
 	fun `a moved action changes the bars of its list kind`() {
 		val moved = default.moved(from = 2, to = 0)
 
@@ -26,10 +33,10 @@ class ActionConfigTest {
 
 	@Test
 	fun `a moved goto leaves the search bar`() {
-		val moved = default.moved(from = 2, to = 6)
+		val moved = default.moved(from = 2, to = 7)
 
 		// the search bar takes the first four applicable, so Goto leaves it here
 		assertEquals(listOf(TEST, EDIT, DELETE, REFERENCE), moved.bar(true, direct = 4))
-		assertEquals(listOf(FLIP, GOTO, EXPORT), moved.overflow(true, direct = 4))
+		assertEquals(listOf(FLIP, EXPORT, GOTO, ADD_TO_TEST), moved.overflow(true, direct = 4))
 	}
 }

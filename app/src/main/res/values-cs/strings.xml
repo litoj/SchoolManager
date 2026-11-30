@@ -2,6 +2,7 @@
 <resources>
     <string name="action_full_text">Celý Text</string>
     <string name="action_reference">Odkázat</string>
+    <string name="action_add_to_test">Přidat do testu</string>
     <string name="action_flip">Překlopit překlady</string>
     <string name="action_sw_success">" zapsáno úspěšně"</string>
     <string name="action_share">Sdílet</string>
@@ -13,7 +14,7 @@
     <string name="ok">OK</string>
     <string name="cancel">Zrušit</string>
     <string name="continue_delete">Opravdu chcete odstranit vybrané položky?</string>
-    <string name="cut">Vyjmout</string>
+    <string name="cut">Přesunout</string>
     <string name="data_rate">"Úspěšnost: %1$d%%"</string>
     <string name="data_untested">Úspěšnost: Netestováno</string>
     <string name="data_search_results">"Výsledků: %1$d"</string>
@@ -280,9 +281,7 @@
         \nHotovo odešle odpovědi a při chybějících se nejprve zeptá. ZRUŠIT nebo zpět ukončí běh bez hodnocení.
         \nHotovo nebo vypršení času otevře výsledky, kde Opakovat spustí nový test se stejnými zdroji.</string>
     <string name="help_test_select">Výběr položek do testu</string>
-    <string name="help_test_select_how">Přidat zdroj otevře seznam položek. Dlouhým stiskem řádku nebo klepnutím na ikonu typu vyberte zdroj, pak stiskněte Vybrat.
-        \nKlepnutí na vybranou položku ji odebere.
-        \nVšechny zdroje musí patřit jednomu předmětu.</string>
+    <string name="help_test_select_how">Otestovat nahradí zdroje vybranými řádky, Přidat do testu je zachová a přidá k nim výběr.</string>
     <string name="menu_label">Menu</string>
     <string name="menu_about">Nápověda a o aplikaci</string>
     <string name="menu_objects">Předměty</string>
@@ -330,11 +329,12 @@
     <string name="paste_status_references">Odkazy: %1$d</string>
     <string name="paste_status_move">Přesun: %1$d</string>
     <string name="popup_copy">Kopírovat</string>
-    <string name="popup_save_retry">Uložit a importovat znovu</string>
+    <string name="popup_save_retry">Opravit a importovat</string>
     <string name="popup_save_failed">Soubor text odmítl, nic se nezměnilo</string>
     <string name="popup_copy_failed">Kopírování do schránky se nezdařilo</string>
     <string name="popup_copy_truncated">[kopie byla zkrácena — text je pro schránku příliš dlouhý]</string>
     <string name="press_exit">Stiskněte ještě jednou pro ukončení</string>
+    <string name="setts_act_add_to_test">Přidá vybrané řádky ke stávajícím zdrojům testu</string>
     <string name="notification_permission_allow">Povolit</string>
     <string name="notification_permission_body">Dlouhé importy, exporty a mazání ukazují průběh v oznámení, i když používáte jinou aplikaci. Bez tohoto oprávnění proběhnou také, ale bez ukazatele průběhu.</string>
     <!-- The button follows the system permission dialog, so it names the action, not the permission. -->
@@ -344,7 +344,7 @@
     <string name="select">Vybrat</string>
     <string name="select_all">Vybrat vše</string>
     <string name="back">Zpět</string>
-    <string name="select_test">Test</string>
+    <string name="select_test">Otestovat</string>
     <string name="setts_him_flipped">Zobrazovat překlady při otevření</string>
     <string name="setts_him_flipped_hint">Řádek slovíčka se otevře na překladech.</string>
     <string name="setts_him_flipped_search">Zobrazovat překlady u výsledků hledání</string>
@@ -362,6 +362,7 @@
     <string name="setts_band_intensity_hint">Nejvyšší krytí pásku úspěšnosti. Řádek se třemi a více testy tmavne červeně s každým neúspěchem.</string>
     <string name="value_percent">%1$d %%</string>
     <string name="setts_test_amount">Slovíčka na test</string>
+    <string name="test_advanced">Pokročilé nastavení</string>
     <string name="setts_test_variants">Požadovat všechny varianty názvu</string>
     <string name="setts_test_variants_hint">Slovíčko A/B vyžaduje A i B, každé na vlastním řádku. Čas roste 1,5krát na každou další variantu.</string>
     <string name="setts_test_time">Sekundy na znak</string>

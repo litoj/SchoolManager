@@ -254,6 +254,7 @@ class MainExplorerViewModel(
 			ExplorerAction.FLIP -> { flipSelected(); true }
 			ExplorerAction.REFERENCE -> { move(true); true }
 			ExplorerAction.TEST -> { prepareTest(); true }
+			ExplorerAction.ADD_TO_TEST -> { addToTest(); true }
 			ExplorerAction.CUT -> { move(false); true }
 			ExplorerAction.EDIT -> { onEditAction(); true }
 			ExplorerAction.DELETE -> { onDeleteAction(); true }
@@ -380,7 +381,12 @@ class MainExplorerViewModel(
 
 	fun cancelFlipRound() = flip.cancelFlipRound()
 
-	fun prepareTest() {
+	fun prepareTest() = prepareTest(append = false)
+
+	/** Adds the selection without dropping sources already picked. */
+	fun addToTest() = prepareTest(append = true)
+
+	private fun prepareTest(append: Boolean) {
 		val seeds = items().filter(ItemRow::selected).map(testSetup::seedOf)
 		if (seeds.isEmpty()) return
 		viewModelScope.launch(io) {
@@ -390,7 +396,8 @@ class MainExplorerViewModel(
 				val chain = testSetup.chainOfSeed(seed, parentPaths)
 				chain to TestRunData.readEntries(listOf(chain), graphs)
 			}
-			val refused = testSetup.fillFromSelection(seeds, parentPaths, entries)
+			val refused = if (append) testSetup.addPicked(seeds, parentPaths, entries)
+			else testSetup.fillFromSelection(seeds, parentPaths, entries)
 			if (refused.isNotEmpty()) {
 				postToUi { userMessages.showNotice(UiNotice.OneSubjectOnly(testSetup.pickedSubject()?.name)) }
 				return@launch

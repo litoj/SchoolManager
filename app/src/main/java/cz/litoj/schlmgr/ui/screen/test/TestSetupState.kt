@@ -229,9 +229,8 @@ class TestSetupState {
 	}
 
 	/**
-	 * The picker Select: prepends the chains of the selected rows, so new picks lead.
+	 * The picker Select and Add to test doors: prepends the selected chains, so new rows lead.
 	 * - the pick is whole or nothing, so other-subject rows are refused with nothing added.
-	 * - the picker then reports and stays open.
 	 * - callers supply captured parent paths and entries, so this mutation performs no reads.
 	 */
 	@Synchronized

@@ -2,6 +2,7 @@ package cz.litoj.schlmgr.unit.ui.viewmodel
 
 import cz.litoj.schlmgr.app.Settings
 import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
+import cz.litoj.schlmgr.ui.viewmodel.SelectionAction.ADD_TO_TEST
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction.CUT
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction.DELETE
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction.EDIT
@@ -42,7 +43,7 @@ class ActionConfigLoadTest {
 		settings.set(ORDER_KEY, legacy.joinToString(",") { it.name })
 
 		assertEquals(
-			listOf(TEST, CUT, GOTO, EDIT, DELETE, REFERENCE, FLIP, EXPORT),
+			listOf(TEST, CUT, GOTO, EDIT, DELETE, REFERENCE, FLIP, EXPORT, ADD_TO_TEST),
 			ActionConfig.load(settings).order,
 		)
 	}
@@ -53,7 +54,18 @@ class ActionConfigLoadTest {
 		settings.set(ORDER_KEY, custom.joinToString(",") { it.name })
 
 		assertEquals(
-			listOf(EDIT, TEST, CUT, GOTO, DELETE, REFERENCE, FLIP, EXPORT),
+			listOf(EDIT, TEST, CUT, GOTO, DELETE, REFERENCE, FLIP, EXPORT, ADD_TO_TEST),
+			ActionConfig.load(settings).order,
+		)
+	}
+
+	@Test
+	fun `a stored order before add to test keeps its pick order`() {
+		val custom = listOf(EDIT, TEST, CUT, GOTO, DELETE, REFERENCE, FLIP, EXPORT)
+		settings.set(ORDER_KEY, custom.joinToString(",") { it.name })
+
+		assertEquals(
+			listOf(EDIT, TEST, CUT, GOTO, DELETE, REFERENCE, FLIP, EXPORT, ADD_TO_TEST),
 			ActionConfig.load(settings).order,
 		)
 	}

@@ -10,6 +10,7 @@ import cz.litoj.schlmgr.app.Settings
 enum class SelectionAction(val action: ExplorerAction) {
 	TEST(ExplorerAction.TEST),
 	CUT(ExplorerAction.CUT),
+	ADD_TO_TEST(ExplorerAction.ADD_TO_TEST),
 	EDIT(ExplorerAction.EDIT),
 	DELETE(ExplorerAction.DELETE),
 	REFERENCE(ExplorerAction.REFERENCE),
@@ -66,29 +67,31 @@ class ActionConfig(val order: List<SelectionAction>) {
 		val DEFAULT_ORDER = listOf(
 			SelectionAction.TEST, SelectionAction.CUT, SelectionAction.GOTO,
 			SelectionAction.EDIT, SelectionAction.DELETE, SelectionAction.REFERENCE,
-			SelectionAction.FLIP, SelectionAction.EXPORT,
+			SelectionAction.FLIP, SelectionAction.EXPORT, SelectionAction.ADD_TO_TEST,
 		)
 
-		/** The order before Go-to became a normal search-only action. */
-		private val LEGACY_ORDER = listOf(
-			SelectionAction.TEST, SelectionAction.CUT, SelectionAction.EDIT,
-			SelectionAction.DELETE, SelectionAction.REFERENCE, SelectionAction.FLIP,
-			SelectionAction.EXPORT,
-		)
+		private val ORDER_BEFORE_ADD = DEFAULT_ORDER - SelectionAction.ADD_TO_TEST
+
+		private val LEGACY_ORDER = ORDER_BEFORE_ADD - SelectionAction.GOTO
 
 		/**
 		 * Reads the stored order, where a damaged record falls back to the default.
-		 * - a stored legacy order gains Go-to after Cut, so search keeps its place.
+		 * - Go-to follows Cut of a legacy order, while Add to test joins the end.
 		 */
 		fun load(settings: Settings): ActionConfig {
 			val stored = settings.getString(ORDER_KEY, "").split(',').mapNotNull(SelectionAction::of)
-			val order = when {
+			val previous = when {
 				stored.size == DEFAULT_ORDER.size && stored.toSet() == DEFAULT_ORDER.toSet() -> stored
+				stored.size == ORDER_BEFORE_ADD.size && stored.toSet() == ORDER_BEFORE_ADD.toSet() -> stored
 				stored.size == LEGACY_ORDER.size && stored.toSet() == LEGACY_ORDER.toSet() ->
 					stored.toMutableList().apply {
 						add(indexOf(SelectionAction.CUT) + 1, SelectionAction.GOTO)
 					}
 				else -> DEFAULT_ORDER
+			}
+			if (SelectionAction.ADD_TO_TEST in previous) return ActionConfig(previous)
+			val order = previous.toMutableList().apply {
+				add(SelectionAction.ADD_TO_TEST)
 			}
 			return ActionConfig(order)
 		}
