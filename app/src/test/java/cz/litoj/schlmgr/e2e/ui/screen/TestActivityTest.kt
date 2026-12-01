@@ -1,5 +1,9 @@
 package cz.litoj.schlmgr.e2e.ui.screen
 
+import android.app.Activity
+import android.app.Application
+import android.content.Intent
+import android.os.Bundle
 import android.os.Looper
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -21,6 +25,7 @@ import cz.litoj.schlmgr.ui.viewmodel.ItemRow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -76,7 +81,7 @@ class TestActivityTest {
 
 	@Test
 	fun `an aborted run leaves the statistics and the sources alone`() {
-		rule.waitUntil { TestRunState.hasRun() }
+		awaitRun()
 		TestRunState.setAnswer(0, "house")
 		// other tests submit the same word, so only the change counts
 		val before = freshWord()!!
@@ -93,6 +98,33 @@ class TestActivityTest {
 		val word = freshWord()!!
 		assertEquals(before.passedTests, word.passedTests)
 		assertEquals(before.failedTests, word.failedTests)
+	}
+
+	@Test
+	fun `launching the running test again reuses its activity`() {
+		awaitRun()
+		var created: TestActivity? = null
+		val app = RuntimeEnvironment.getApplication()
+		val callbacks = object : Application.ActivityLifecycleCallbacks {
+			override fun onActivityCreated(current: Activity, state: Bundle?) {
+				if (current is TestActivity) created = current
+			}
+			override fun onActivityStarted(current: Activity) {}
+			override fun onActivityResumed(current: Activity) {}
+			override fun onActivityPaused(current: Activity) {}
+			override fun onActivityStopped(current: Activity) {}
+			override fun onActivitySaveInstanceState(current: Activity, state: Bundle) {}
+			override fun onActivityDestroyed(current: Activity) {}
+		}
+		app.registerActivityLifecycleCallbacks(callbacks)
+		try {
+			rule.runOnUiThread { activity.startActivity(Intent(activity, TestActivity::class.java)) }
+			shadowOf(Looper.getMainLooper()).idle()
+
+			assertNull("no second test host was created", created)
+		} finally {
+			app.unregisterActivityLifecycleCallbacks(callbacks)
+		}
 	}
 
 	@Test
@@ -125,7 +157,7 @@ class TestActivityTest {
 	fun `the timed submit never asks about blank answers`() {
 		awaitRun()
 
-		rule.runOnUiThread { TestRunState.submit(activity) }
+		rule.runOnUiThread { TestRunState.submit() }
 
 		assertFalse(Dialogs.isShowing<ContinuePopup>())
 		awaitResults()

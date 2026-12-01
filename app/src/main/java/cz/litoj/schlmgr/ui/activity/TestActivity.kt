@@ -199,11 +199,11 @@ class TestActivity : ComponentActivity(), TestRunState.Host {
 
 	private fun onDone() {
 		val blank = TestRunState.blankAnswers()
-		if (blank == 0) TestRunState.submit(this)
+		if (blank == 0) TestRunState.submit()
 		else TestRunState.confirm(
 			resources.getQuantityString(R.plurals.test_blank_answers, blank, blank),
 			20.dp,
-			TestRunState::submit,
+			{ TestRunState.submit() },
 		)
 	}
 

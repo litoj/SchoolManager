@@ -22,6 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -102,7 +104,7 @@ class TestRunStateTest {
 		TestRunState.confirm("Sure?") { acted++ }
 		assertTrue(Dialogs.isShowing<ContinuePopup>())
 
-		TestRunState.submit(host)
+		TestRunState.submit()
 
 		assertFalse(Dialogs.isShowing<ContinuePopup>())
 		assertEquals(0, acted)
@@ -132,7 +134,7 @@ class TestRunStateTest {
 		assertTrue("the state landing arrived", landed())
 	}
 
-	private fun awaitRun() = await(TestRunState::hasRun)
+	private fun awaitRun() = await { TestRunState.items.isNotEmpty() }
 
 	@Test
 	fun `an engine landing in the background starts paused`() {
@@ -156,12 +158,31 @@ class TestRunStateTest {
 		awaitRun()
 		TestRunState.setAnswer(0, "house")
 
-		TestRunState.submit(host)
+		TestRunState.submit()
 		await { host.results != null }
 
 		val result = host.results!!.single()
 		assertTrue(result.correct)
 		assertEquals(1, result.word.passedTests)
+	}
+
+	@Test
+	fun `rotation during grading keeps the run and delivers to the new host`() {
+		val first = FakeHost()
+		TestRunState.start(first)
+		awaitRun()
+		TestRunState.setAnswer(0, "house")
+
+		TestRunState.submit()
+		assertTrue("grading still owns a live run", TestRunState.hasRun())
+		val second = FakeHost()
+		TestRunState.attach(second)
+		if (!TestRunState.hasRun()) TestRunState.start(second)
+		await { second.results != null }
+
+		assertNull("the replaced host receives no completion", first.results)
+		assertNotNull(second.results)
+		assertEquals(1, second.results!!.single().word.passedTests)
 	}
 
 	@Test

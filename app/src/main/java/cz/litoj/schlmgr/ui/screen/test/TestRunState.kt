@@ -23,6 +23,8 @@ import cz.litoj.schlmgr.ui.popup.Dialogs
 import cz.litoj.schlmgr.ui.popup.PopupMargin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -30,8 +32,8 @@ import kotlinx.coroutines.launch
  * - it holds the engine, the item models, the typed answers and the grading.
  * - written only through the doors of this object.
  * - a rotation re-attaches to the same run, and a confirmed exit resets it.
- * - the io halves run on the scope of the host screen, so a landing after its death drops.
- * - so a run never outlives the screen that would show it.
+ * - preparation uses the scope of the host screen, while grading uses a process scope.
+ * - a rotation re-attaches to either stage and a confirmed exit resets both.
  */
 object TestRunState {
 
@@ -65,9 +67,16 @@ object TestRunState {
 		val counters: CounterService,
 	)
 
+	private class GradedRun(val items: List<TestItemModel>, val ratio: Float)
+
 	// the timer thread reads it, so the run must be visible across threads
 	@Volatile
 	private var run: ActiveRun? = null
+
+	private var grading: ActiveRun? = null
+	private var gradingJob: Job? = null
+	private var graded: GradedRun? = null
+	private val gradingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 	var testConfig = TestRunConfig.current()
 
@@ -98,8 +107,8 @@ object TestRunState {
 	// this works like the old runOnUiThread on the activity
 	private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
-	/** Whether a run is showing, since a fresh screen starts one when not. */
-	fun hasRun(): Boolean = run != null
+	/** Starting and grading still own the run, since a new host must not begin another. */
+	fun hasRun(): Boolean = run != null || grading != null || walking?.isAlive() == true
 
 	fun setAnswer(index: Int, text: String) {
 		_answers[index] = text
@@ -115,6 +124,17 @@ object TestRunState {
 
 	fun attach(host: Host) {
 		this.host = host
+		if (graded != null) mainHandler.post { deliverResults() }
+	}
+
+	private fun deliverResults() {
+		val completed = graded ?: return
+		val living = host ?: return
+		if (!living.isAlive()) return
+		graded = null
+		grading = null
+		living.onResults(completed.items, completed.ratio)
+		reset()
 	}
 
 	/**
@@ -141,7 +161,7 @@ object TestRunState {
 	 * - a run under grading is gone from here, its counters are already moving.
 	 */
 	fun abort(message: String) {
-		if (!hasRun()) return
+		if (run == null) return
 		confirm(message) { host ->
 			reset()
 			host.onAborted()
@@ -155,13 +175,13 @@ object TestRunState {
 	/**
 	 * The blocking walk runs off main, and the state lands only into a living screen.
 	 * - a rotated screen takes the walk over, since its old host is gone.
-	 * - a second start of the same screen inside the window runs nothing.
+	 * - another living host starts nothing while a run or its preparation already exists.
 	 * - an exited screen leaves nothing behind.
 	 */
 	fun start(host: Host) {
-		// the run shows only after the walk lands, so a second call inside the
-		// window would otherwise run a second engine beside the first
-		if (walking === host) return
+		// a dead host transfers its unfinished walk to the rotated screen
+		if (run != null || grading != null || walking?.isAlive() == true) return
+		this.host = host
 		walking = host
 		// an empty field falls back to the setting of the engine
 		val amount = (testSetup.amountText.toIntOrNull() ?: 0)
@@ -199,7 +219,7 @@ object TestRunState {
 							// a rotation replaced the host that started the countdown
 							val live = this@TestRunState.host ?: return@post
 							live.onTimeUp()
-							submit(live)
+							submit()
 						}
 					}
 					true
@@ -229,19 +249,18 @@ object TestRunState {
 	}
 
 	/** The per-item checks and stat re-reads run off the main thread. */
-	fun submit(host: Host) {
+	fun submit() {
 		closeQuestion()
 		val current = run ?: return
-		// the run is over for the engine.
-		// so a second submit or a late timer tick finds nothing to grade
+		// answers close at once, while grading keeps ownership until its results land
 		run = null
+		grading = current
 		current.engine.stopTest()
 		val typed = _answers.toMap()
-		// snapshot on main, since the io grading must not iterate the live list.
-		// a back-press exit during grading clears it here
+		// snapshot on main, since the io grading must not iterate the live list
 		val items = _items.toList()
 		val tasks = taskGroups.toList()
-		host.scope.launch(Dispatchers.IO) {
+		gradingJob = gradingScope.launch {
 			val runner = TestRunner(current.engine, current.counters)
 			val answersByOwner = mutableMapOf<TestItemModel, MutableList<String>>()
 			val typedByOwner = mutableMapOf<TestItemModel, MutableList<String>>()
@@ -270,9 +289,9 @@ object TestRunState {
 				current.graphs.get(tim.entry.word.id)?.let(tim::refreshStats)
 			}
 			mainHandler.post {
-				if (!host.isAlive()) return@post
-				host.onResults(items, success * 100f / items.size)
-				reset()
+				if (grading !== current) return@post
+				graded = GradedRun(items, success * 100f / items.size)
+				deliverResults()
 			}
 		}
 	}
@@ -297,6 +316,10 @@ object TestRunState {
 		host = null
 		run?.engine?.stopTest()
 		run = null
+		gradingJob?.cancel()
+		gradingJob = null
+		grading = null
+		graded = null
 		// a walk still in flight lands into nothing, an exited screen left it behind
 		walking = null
 		secondsLeft = 0
