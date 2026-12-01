@@ -13,28 +13,35 @@ class DoubleTapDetectorTest {
 
 	private val detector = DoubleTapDetector(spanPx = 32f, windowMs = 300L)
 
+	private fun tap(
+		source: DoubleTapDetector = detector, position: Offset, at: Long, isWord: Boolean = true,
+	): Boolean {
+		source.onDown(position, at, isWord)
+		return source.onUp(position, at)
+	}
+
 	@Test
 	fun `two word taps in the window at one place form a double`() {
-		assertFalse(detector.onDown(Offset(100f, 100f), at = 1_000L, isWord = true))
-		assertTrue(detector.onDown(Offset(110f, 105f), at = 1_200L, isWord = true))
+		assertFalse(tap(position = Offset(100f, 100f), at = 1_000L))
+		assertTrue(tap(position = Offset(110f, 105f), at = 1_200L))
 	}
 
 	@Test
 	fun `a second tap outside the place stays single`() {
-		detector.onDown(Offset(100f, 100f), at = 1_000L, isWord = true)
-		assertFalse(detector.onDown(Offset(200f, 100f), at = 1_200L, isWord = true))
+		tap(position = Offset(100f, 100f), at = 1_000L)
+		assertFalse(tap(position = Offset(200f, 100f), at = 1_200L))
 	}
 
 	@Test
 	fun `a second tap outside the window stays single`() {
-		detector.onDown(Offset(100f, 100f), at = 1_000L, isWord = true)
-		assertFalse(detector.onDown(Offset(105f, 100f), at = 1_400L, isWord = true))
+		tap(position = Offset(100f, 100f), at = 1_000L)
+		assertFalse(tap(position = Offset(105f, 100f), at = 1_400L))
 	}
 
 	@Test
 	fun `a previous tap on another row kind stays single`() {
-		detector.onDown(Offset(100f, 100f), at = 1_000L, isWord = false)
-		assertFalse(detector.onDown(Offset(100f, 100f), at = 1_200L, isWord = true))
+		tap(position = Offset(100f, 100f), at = 1_000L, isWord = false)
+		assertFalse(tap(position = Offset(100f, 100f), at = 1_200L))
 	}
 
 	@Test
@@ -43,18 +50,35 @@ class DoubleTapDetectorTest {
 
 		// the list swapped its content, so a tap in the new list cannot close a double
 		detector.reset()
-		assertFalse(detector.onDown(Offset(105f, 100f), at = 1_100L, isWord = true))
+		assertFalse(tap(position = Offset(105f, 100f), at = 1_100L))
 	}
 
 	@Test
 	fun `the first tap of a list is single`() {
-		assertFalse(detector.onDown(Offset(100f, 100f), at = 1_000L, isWord = true))
+		assertFalse(tap(position = Offset(100f, 100f), at = 1_000L))
+	}
+
+	@Test
+	fun `a swipe leaves no completed tap for the next down`() {
+		detector.onDown(Offset(100f, 100f), at = 1_000L, isWord = true)
+		detector.onMove(Offset(150f, 100f))
+		detector.onUp(Offset(150f, 100f), at = 1_050L)
+
+		assertFalse(tap(position = Offset(105f, 100f), at = 1_100L))
+	}
+
+	@Test
+	fun `a hold leaves no first tap for the next down`() {
+		detector.onDown(Offset(100f, 100f), at = 1_000L, isWord = true)
+		detector.onUp(Offset(100f, 100f), at = 1_400L)
+
+		assertFalse(tap(position = Offset(105f, 100f), at = 1_500L))
 	}
 
 	@Test
 	fun `a zero window never closes a double`() {
 		val off = DoubleTapDetector(spanPx = 32f, windowMs = 0L)
-		off.onDown(Offset(100f, 100f), at = 1_000L, isWord = true)
-		assertFalse(off.onDown(Offset(100f, 100f), at = 1_001L, isWord = true))
+		tap(off, Offset(100f, 100f), 1_000L)
+		assertFalse(tap(off, Offset(100f, 100f), 1_001L))
 	}
 }

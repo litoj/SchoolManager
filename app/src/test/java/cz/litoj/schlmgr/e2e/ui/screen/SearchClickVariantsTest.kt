@@ -68,6 +68,37 @@ class SearchClickVariantsTest {
 		setRowOptions(searchDefFlip = searchDefFlipWas)
 	}
 
+	private fun searchedWords(): MainExplorerViewModel {
+		val a = ItemRepository.subjects().single()
+		val c1 = ItemRepository.children(a.id).single()
+		ItemRepository.createWord(c1.id, "xy2", null, listOf("t2" to null))
+		val model = MainExplorerViewModel(
+			NavigationHistory(), Dispatchers.Unconfined,
+			graphs = dependencies.graphQueries,
+			editor = dependencies.itemEditor,
+			itemTransferService = dependencies.itemTransfer,
+			flipper = dependencies.flipper,
+			settings = dependencies.settings,
+			userMessages = dependencies.userMessages,
+		)
+		rule.setContent { SubjectsScreen(model, dependencies.settings, dependencies.userMessages, {}, {}, {}) }
+		rule.waitForIdle()
+		rule.onNodeWithText("A").performClick()
+		rule.waitForIdle()
+		rule.runOnIdle { model.openSearchField() }
+		rule.runOnIdle { model.onQuerySubmit("xy") }
+		rule.waitForIdle()
+		return model
+	}
+
+	private fun center(text: String): Offset {
+		val bounds = rule.onNodeWithText(text).getUnclippedBoundsInRoot()
+		return with(rule.density) {
+			Offset((bounds.left + (bounds.right - bounds.left) / 2).toPx(),
+				(bounds.top + (bounds.bottom - bounds.top) / 2).toPx())
+		}
+	}
+
 	@Test
 	fun `double click - the taps of the empty part close a double too`() {
 		// one more matching word, so a single-row flip must not satisfy the assertion
@@ -166,5 +197,43 @@ class SearchClickVariantsTest {
 			assertEquals("the double closed over the moved rows, a tie keeps the word side",
 				listOf("xyz", "xy2"), model.items().map { it.toShow })
 		}
+	}
+
+	@Test
+	fun `a swipe followed by a tap is not a double click`() {
+		val model = searchedWords()
+		val at = center("xyz")
+
+		rule.onRoot().performTouchInput {
+			down(at)
+			moveTo(at + Offset(0f, 100f))
+			up()
+			advanceEventTime(60)
+			down(at)
+			up()
+		}
+		rule.waitForIdle()
+
+		assertEquals(listOf(true, false), model.items().map { it.flipped })
+	}
+
+	@Test
+	fun `a second long press selects instead of closing a double click`() {
+		val model = searchedWords()
+		val at = center("xyz")
+		rule.onRoot().performTouchInput {
+			down(at)
+			advanceEventTime(60)
+			up()
+			advanceEventTime(60)
+			down(at)
+			advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+		}
+		rule.mainClock.advanceTimeBy(1000)
+		rule.onRoot().performTouchInput { up() }
+		rule.waitForIdle()
+
+		assertEquals(listOf(true, false), model.items().map { it.flipped })
+		assertTrue("the hold started selection", model.listState.value.selectionActive)
 	}
 }
