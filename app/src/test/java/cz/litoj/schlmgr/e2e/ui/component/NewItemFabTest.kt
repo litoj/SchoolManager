@@ -4,6 +4,11 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -29,6 +35,8 @@ import cz.litoj.schlmgr.ui.component.FabSize
 import cz.litoj.schlmgr.ui.component.FabVisibility
 import cz.litoj.schlmgr.ui.component.NewItemFab
 import cz.litoj.schlmgr.ui.component.PaletteRadius
+import cz.litoj.schlmgr.ui.component.SecondaryFabSize
+import cz.litoj.schlmgr.ui.component.secondaryOffset
 import cz.litoj.schlmgr.ui.component.fabDragVisibility
 import cz.litoj.schlmgr.ui.component.paletteOffset
 import cz.litoj.schlmgr.ui.component.rememberFabVisibility
@@ -63,29 +71,37 @@ class NewItemFabTest {
 	private var imports = 0
 	private var references = 0
 
-	private fun setContent(kinds: List<RowKind>, withReference: Boolean = false) {
+	private fun setContent(
+		kinds: List<RowKind>, withReference: Boolean = false, rtl: Boolean = false,
+	) {
 		rule.setContent {
-			NewItemFab(
-				kinds = kinds,
-				visible = true,
-				onPick = { picked.add(it) },
-				onImport = { imports++ },
-				modifier = Modifier.fillMaxSize(),
-				onReference = if (withReference) ({ references++ }) else null,
-			)
+			CompositionLocalProvider(
+				LocalLayoutDirection provides (if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr),
+			) {
+				NewItemFab(
+					kinds = kinds,
+					visible = true,
+					onPick = { picked.add(it) },
+					onImport = { imports++ },
+					modifier = Modifier.fillMaxSize(),
+					onReference = if (withReference) ({ references++ }) else null,
+				)
+			}
 		}
 		rule.waitForIdle()
 	}
 
 	/** The center of the button at the bottom end, at its own margin and half size. */
-	private fun TouchInjectionScope.fabCenter(): Offset {
+	private fun TouchInjectionScope.fabCenter(rtl: Boolean = false): Offset {
 		val margin = with(rule.density) { FabMargin.toPx() }
 		val half = with(rule.density) { FabSize.toPx() } / 2
-		return Offset(width - margin - half, height - margin - half)
+		return Offset(if (rtl) margin + half else width - margin - half, height - margin - half)
 	}
 
-	private fun TouchInjectionScope.iconAt(index: Int, count: Int): Offset =
-		fabCenter() + paletteOffset(index, count, with(rule.density) { PaletteRadius.toPx() })
+	private fun TouchInjectionScope.iconAt(index: Int, count: Int, rtl: Boolean = false): Offset {
+		val at = paletteOffset(index, count, with(rule.density) { PaletteRadius.toPx() })
+		return fabCenter(rtl) + Offset(if (rtl) -at.x else at.x, at.y)
+	}
 
 
 	@Test
@@ -97,6 +113,49 @@ class NewItemFabTest {
 		assertTrue("the first tap only opens the palette", picked.isEmpty())
 		assertEquals("the first tap imports nothing", 0, imports)
 		rule.onNodeWithText("Import").assertExists()
+	}
+
+	@Test
+	fun `New opens its palette through its semantic action`() {
+		setContent(listOf(RowKind.CHAPTER, RowKind.WORD, RowKind.NOTE))
+
+		rule.onNodeWithContentDescription("New").performSemanticsAction(SemanticsActions.OnClick)
+
+		rule.onNodeWithText("Import").assertExists()
+	}
+
+	@Test
+	fun `an RTL palette accepts the mirrored icon position`() {
+		setContent(listOf(RowKind.CHAPTER, RowKind.WORD, RowKind.NOTE), rtl = true)
+		val fab = rule.onNodeWithContentDescription("New").fetchSemanticsNode()
+		val button = Offset(fab.positionInWindow.x + fab.size.width / 2f,
+			fab.positionInWindow.y + fab.size.height / 2f)
+		rule.onRoot().performTouchInput { click(button) }
+		rule.waitForIdle()
+		val offset = paletteOffset(2, 3, with(rule.density) { PaletteRadius.toPx() })
+		val target = button + Offset(-offset.x, offset.y)
+		val bounds = rule.onNodeWithText("Note").getBoundsInRoot()
+		assertEquals(target.x, with(rule.density) { (bounds.left + (bounds.right - bounds.left) / 2).toPx() }, 1f)
+
+		rule.onRoot().performTouchInput { click(target) }
+
+		assertEquals(listOf(RowKind.NOTE), picked)
+	}
+
+	@Test
+	fun `an RTL secondary action accepts its mirrored position`() {
+		setContent(listOf(RowKind.CHAPTER, RowKind.WORD, RowKind.NOTE), withReference = true, rtl = true)
+		val fab = rule.onNodeWithContentDescription("New").fetchSemanticsNode()
+		val button = Offset(fab.positionInWindow.x + fab.size.width / 2f,
+			fab.positionInWindow.y + fab.size.height / 2f)
+		rule.onRoot().performTouchInput { click(button) }
+		rule.waitForIdle()
+		val offset = secondaryOffset(1, 2, 3, with(rule.density) { PaletteRadius.toPx() },
+			with(rule.density) { SecondaryFabSize.toPx() })
+
+		rule.onRoot().performTouchInput { click(button + Offset(-offset.x, offset.y)) }
+
+		assertEquals(1, references)
 	}
 
 	@Test

@@ -315,8 +315,13 @@
     <string name="setts_top_bar">Top bar actions</string>
     <string name="setts_top_bar_hint">Drag to reorder the actions after Search. Their order sets the bar icons and the more menu.</string>
     <string name="setts_place_top">top bar</string>
+    <string name="action_move_earlier">Move earlier</string>
+    <string name="action_move_later">Move later</string>
+    <string name="action_remove_conflict">Remove conflicting copy of %1$s</string>
+    <string name="action_remove_reference">Remove reference to %1$s</string>
+    <string name="action_show_description">Description of %1$s</string>
     <string name="setts_selection_bar">Selection actions</string>
-    <string name="setts_bar_hint">The first four actions of each list sit on the strip, the rest in the more menu. Drag to reorder.</string>
+    <string name="setts_bar_hint">Actions fill the strip in list order as width allows, and the rest sit in the more menu. Drag to reorder.</string>
     <string name="setts_place_both">both bars</string>
     <string name="setts_place_browse">browse bar</string>
     <string name="setts_place_search">search bar</string>

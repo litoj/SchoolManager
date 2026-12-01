@@ -330,8 +330,13 @@
     <string name="setts_top_bar">Akce horní lišty</string>
     <string name="setts_top_bar_hint">Přetahováním změníte pořadí akcí za Hledat. Pořadí určí ikony na liště i položky menu Více.</string>
     <string name="setts_place_top">horní lišta</string>
+    <string name="action_move_earlier">Přesunout dříve</string>
+    <string name="action_move_later">Přesunout později</string>
+    <string name="action_remove_conflict">Odebrat konfliktní kopii položky %1$s</string>
+    <string name="action_remove_reference">Odebrat odkaz na %1$s</string>
+    <string name="action_show_description">Popis položky %1$s</string>
     <string name="setts_selection_bar">Výběrové akce</string>
-    <string name="setts_bar_hint">První čtyři akce každého seznamu sedí na liště, zbytek v menu více. Přetahováním změníte pořadí.</string>
+    <string name="setts_bar_hint">Akce zaplní lištu podle pořadí a dostupné šířky, zbytek je v menu více. Přetahováním změníte pořadí.</string>
     <string name="setts_place_both">obě lišty</string>
     <string name="setts_place_browse">lišta procházení</string>
     <string name="setts_place_search">lišta hledání</string>

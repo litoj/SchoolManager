@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
@@ -46,6 +47,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -96,6 +102,9 @@ fun NewItemFab(
 	val importLift = with(LocalDensity.current) { ImportLabelLift.toPx() }
 	val edgeShift = with(LocalDensity.current) { SecondaryEdgeShift.toPx() }
 	val dragThreshold = with(LocalDensity.current) { DragThreshold.toPx() }
+	val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+	val direction = if (rtl) -1f else 1f
+	val newLabel = stringResource(R.string.fab_new)
 
 	fun commit(index: Int) {
 		standing = false
@@ -105,7 +114,7 @@ fun NewItemFab(
 	// the open palette owns the back key and closes instead of letting navigation run under it
 	BackHandler(enabled = standing) { standing = false }
 
-	Box(modifier.onGloballyPositioned { root = it.positionInRoot() }) {
+	Box(modifier.onGloballyPositioned { root = it.positionInRoot() }, contentAlignment = AbsoluteAlignment.TopLeft) {
 		// a hidden button must not leave its palette floating.
 		// so the icons follow the visibility of the button
 		if ((pressed || standing) && visible) {
@@ -118,12 +127,12 @@ fun NewItemFab(
 				)
 			}
 			kinds.forEachIndexed { i, kind ->
-				val at = center - root + paletteOffset(i, kinds.size, radius)
+				val at = center - root + paletteOffset(i, kinds.size, radius, mirrored = rtl)
 				PaletteChoice(
 					icon = kind.iconRes,
 					label = paletteLabel(kind),
 					highlighted = i == hovered,
-					modifier = Modifier.offset {
+					modifier = Modifier.absoluteOffset {
 						IntOffset(
 							(at.x - PaletteLabelWidth.toPx() / 2).roundToInt(),
 							(at.y - PaletteIconSize.toPx() / 2).roundToInt(),
@@ -181,6 +190,7 @@ fun NewItemFab(
 										change.position.y - down.position.y,
 										kinds.size,
 										dragThreshold,
+										mirrored = rtl,
 									)
 								}
 							} finally {
@@ -200,9 +210,15 @@ fun NewItemFab(
 				if (!standing) {
 					Image(
 						painterResource(R.drawable.ic_add),
-						contentDescription = stringResource(R.string.fab_new),
+						contentDescription = null,
 						colorFilter = ColorFilter.tint(ExplorerColors.onHeader),
-						modifier = Modifier.align(Alignment.Center).padding(IconPadding).fillMaxSize(),
+						modifier = Modifier.align(Alignment.Center).padding(IconPadding).fillMaxSize().semantics {
+							this.contentDescription = newLabel
+							onClick(label = newLabel) {
+								standing = !standing
+								true
+							}
+						},
 					)
 				}
 			}
@@ -210,13 +226,14 @@ fun NewItemFab(
 		if (standing && visible) {
 			val count = 1 + if (onReference != null) 1 else 0
 			fun secondary(index: Int): Modifier {
-				val at = center - root + secondaryOffset(index, count, kinds.size, radius, smallDiameter)
+				val base = secondaryOffset(index, count, kinds.size, radius, smallDiameter)
+				val at = center - root + Offset(base.x * direction, base.y)
 				// the tile grows upward, so its caption keeps the same baseline
 				val anchorY = smallDiameter - baseTilePx / 2
 				val lift = if (index == 0) importLift else 0f
-				return Modifier.offset {
+				return Modifier.absoluteOffset {
 					IntOffset(
-						(at.x - edgeShift - PaletteLabelWidth.toPx() / 2).roundToInt(),
+						(at.x - edgeShift * direction - PaletteLabelWidth.toPx() / 2).roundToInt(),
 						(at.y - anchorY - lift).roundToInt(),
 					)
 				}
@@ -426,11 +443,11 @@ private val DragThreshold = FabSize / 2
  * The center offset of a palette icon from the center of the button.
  * - [index] of [count] icons, fanned over the arc, see [PaletteStart].
  */
-internal fun paletteOffset(index: Int, count: Int, radius: Float): Offset {
+internal fun paletteOffset(index: Int, count: Int, radius: Float, mirrored: Boolean = false): Offset {
 	val step = if (count > 1) PaletteArc / (count - 1) else 0f
 	val angle = Math.toRadians((PaletteStart + index * step).toDouble())
 	return Offset(
-		(radius * cos(angle)).toFloat(),
+		(if (mirrored) -1f else 1f) * (radius * cos(angle)).toFloat(),
 		(-radius * sin(angle)).toFloat(),
 	)
 }
@@ -458,12 +475,13 @@ internal fun secondaryOffset(index: Int, count: Int, mainCount: Int, radius: Flo
  * - the space behind the arc splits at its midpoint between the two ends.
  * - returns -1 while the drag stays under [threshold], since that is a tap.
  */
-internal fun paletteHover(dx: Float, dy: Float, count: Int, threshold: Float): Int {
+internal fun paletteHover(dx: Float, dy: Float, count: Int, threshold: Float, mirrored: Boolean = false): Int {
 	if (hypot(dx, dy) < threshold) return -1
 	if (count == 1) return 0
 	// y grows down in Compose, so negate it for the math angle, where up is 90°.
 	// the wrap keeps the left direction at 180° instead of -180° from atan2
-	val angle = ((Math.toDegrees(atan2(-dy, dx).toDouble()) + 360.0) % 360.0).toFloat()
+	val x = if (mirrored) -dx else dx
+	val angle = ((Math.toDegrees(atan2(-dy, x).toDouble()) + 360.0) % 360.0).toFloat()
 	val step = PaletteArc / (count - 1)
 	// the sector boundary at the start of the gap plus [share] of it.
 	// the corner icons weigh one, and the middle ones two

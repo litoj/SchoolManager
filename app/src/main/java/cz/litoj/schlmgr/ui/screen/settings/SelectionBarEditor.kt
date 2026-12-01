@@ -45,6 +45,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -226,9 +229,14 @@ private fun <T> ActionOrderEditor(
 					val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
 					var started = false
 					var released = false
+					var scrollOwned = false
 					while (true) {
 						val event = awaitPointerEvent(PointerEventPass.Initial)
 						val change = event.changes.firstOrNull { it.id == down.id } ?: continue
+						if (scrollOwned) {
+							if (!change.pressed) break
+							continue
+						}
 						if (!change.pressed) {
 							released = change.changedToUp()
 							break
@@ -244,6 +252,10 @@ private fun <T> ActionOrderEditor(
 						if (started) {
 							change.consume()
 							fingerY = editorTop + change.position.y
+						} else {
+							val finalEvent = awaitPointerEvent(PointerEventPass.Final)
+							// a scroll claimed by an earlier move still owns the gesture after its edge
+							scrollOwned = finalEvent.changes.firstOrNull { it.id == down.id }?.isConsumed == true
 						}
 					}
 					stopAutoScroll()
@@ -262,6 +274,8 @@ private fun <T> ActionOrderEditor(
 					tint = if (highlighted(action)) colorResource(R.color.colorSelectedRow) else Color.Transparent,
 					placement = placementOf(action),
 					tag = tagOf(action),
+					index = index,
+					lastIndex = currentActions.lastIndex,
 					dragged = dragging == action,
 					offset = if (dragging == action) ({ draggedOffset(action) }) else ({ 0f }),
 					onBounds = { rowBounds[index] = it },
@@ -279,6 +293,7 @@ private fun <T> ActionOrderEditor(
 							armed.immediate = true
 						}
 					},
+					onMove = { destination -> onMove(index, destination) },
 				)
 			}
 		}
@@ -318,16 +333,21 @@ private fun ActionSettingRow(
 	description: Int,
 	tint: Color,
 	tag: String,
+	index: Int,
+	lastIndex: Int,
 	dragged: Boolean,
 	offset: () -> Float,
 	onBounds: (Rect) -> Unit,
 	onRowPress: (Float) -> Unit,
 	onDragArm: (Float) -> Unit,
+	onMove: (Int) -> Unit,
 	placement: String,
 ) {
 	// the row keeps its gesture handler across reorders, so the callback reads current state
 	val currentArm by rememberUpdatedState(onDragArm)
 	val currentRowPress by rememberUpdatedState(onRowPress)
+	val moveEarlier = stringResource(R.string.action_move_earlier)
+	val moveLater = stringResource(R.string.action_move_later)
 	Row(
 		Modifier
 			.fillMaxWidth()
@@ -346,6 +366,18 @@ private fun ActionSettingRow(
 				awaitEachGesture {
 					val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
 					currentRowPress(down.position.y)
+				}
+			}
+			.semantics {
+				customActions = buildList {
+					if (index > 0) add(CustomAccessibilityAction(moveEarlier) {
+						onMove(index - 1)
+						true
+					})
+					if (index < lastIndex) add(CustomAccessibilityAction(moveLater) {
+						onMove(index + 1)
+						true
+					})
 				}
 			}
 			.padding(horizontal = 5.dp, vertical = 2.dp),

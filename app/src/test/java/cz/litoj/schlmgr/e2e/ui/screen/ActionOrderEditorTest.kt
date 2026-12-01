@@ -1,11 +1,14 @@
 package cz.litoj.schlmgr.e2e.ui.screen
 
 import android.os.Looper
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -20,6 +23,8 @@ import cz.litoj.schlmgr.ui.viewmodel.ExplorerAction
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction
 import cz.litoj.schlmgr.ui.viewmodel.SettingsViewModel
 import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -65,6 +70,12 @@ class ActionOrderEditorTest {
 		)
 	}
 
+	private fun rowCenter(tag: String): Offset {
+		val node = rule.onNodeWithTag(tag).fetchSemanticsNode()
+		return Offset(node.positionInRoot.x + node.size.width / 2f,
+			node.positionInRoot.y + node.size.height / 2f)
+	}
+
 	private fun settle() {
 		rule.mainClock.advanceTimeBy(1000)
 		Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1000))
@@ -106,6 +117,45 @@ class ActionOrderEditorTest {
 		}
 		rule.waitForIdle()
 		rule.mainClock.autoAdvance = true
+	}
+
+	@Test
+	fun `a scroll that reaches its edge never arms an action drag`() {
+		lateinit var scroll: ScrollState
+		rule.setContent {
+			scroll = rememberScrollState()
+			Column(Modifier.height(250.dp).verticalScroll(scroll)) {
+				SelectionBarEditor(model.state, scroll)
+			}
+		}
+		runBlocking { scroll.scrollTo(150) }
+		val before = model.state.selectionOrder
+		val start = rowCenter("action_EDIT")
+		rule.mainClock.autoAdvance = false
+		rule.onRoot().performTouchInput {
+			down(start)
+			moveTo(Offset(start.x, start.y + 600f))
+			advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+			moveTo(Offset(start.x, start.y + 620f))
+			up()
+		}
+		rule.mainClock.advanceTimeBy(1000)
+		rule.waitForIdle()
+		rule.mainClock.autoAdvance = true
+
+		assertEquals(before, model.state.selectionOrder)
+	}
+
+	@Test
+	fun `semantic actions reorder without a pointer`() {
+		rule.setContent { TopBarEditor(model.state) }
+		val row = rule.onNodeWithTag("action_SORT")
+		val actions = row.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+
+		rule.runOnIdle { actions.single { it.label == "Move earlier" }.action() }
+
+		assertEquals(listOf(ExplorerAction.SORT, ExplorerAction.SELECT_ALL, ExplorerAction.FILTER),
+			model.state.topOrder)
 	}
 
 	@Test
