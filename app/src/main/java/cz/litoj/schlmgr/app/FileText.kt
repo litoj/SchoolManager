@@ -44,6 +44,9 @@ object FileText {
 		} catch (e: IOException) {
 			Startup.onLoadFail(e, source.toString())
 			return null
+		} catch (e: SecurityException) {
+			Startup.onLoadFail(e, source.toString())
+			return null
 		}
 	}
 
@@ -59,6 +62,9 @@ object FileText {
 			OutputStreamWriter(stream, StandardCharsets.UTF_8).use { it.write(content) }
 			return true
 		} catch (e: IOException) {
+			Startup.onSaveFail(e, target.toString())
+			return false
+		} catch (e: SecurityException) {
 			Startup.onSaveFail(e, target.toString())
 			return false
 		}

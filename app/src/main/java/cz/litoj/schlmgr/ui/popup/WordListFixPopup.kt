@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -48,6 +49,9 @@ import cz.litoj.schlmgr.R
 import cz.litoj.schlmgr.app.FileText
 import cz.litoj.schlmgr.app.ImportFailureExplanation
 import cz.litoj.schlmgr.ui.component.HairlineDivider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * A word-list failure with the file under it, opened on the failing character.
@@ -77,15 +81,18 @@ internal class WordListFixPopup(
 	/** the note of a document that refused the write, the reason the popup stayed open */
 	private var refused by mutableStateOf(false)
 
+	private var saving by mutableStateOf(false)
+
 	init {
 		Dialogs.show(this)
 	}
 
-	override fun canDismissByOutsideTouch(): Boolean = text.text == original
+	override fun canDismissByOutsideTouch(): Boolean = !saving && text.text == original
 
 	@Composable
 	override fun Content() {
 		val ctx = LocalContext.current
+		val scope = rememberCoroutineScope()
 		PopupCard(atTop = true) {
 			PopupTitle(title)
 			HairlineDivider()
@@ -94,11 +101,13 @@ internal class WordListFixPopup(
 			FileField()
 			HairlineDivider()
 			PopupButtonRow {
-				PopupButton(stringResource(R.string.cancel), Modifier.weight(1f)) {
+				PopupButton(stringResource(R.string.cancel), Modifier.weight(1f), enabled = !saving) {
 					Dialogs.dismiss(this@WordListFixPopup)
 				}
 				VerticalButtonSeparator()
-				PopupButton(stringResource(R.string.popup_save_retry), Modifier.weight(1f)) { save(ctx) }
+				PopupButton(stringResource(R.string.popup_save_retry), Modifier.weight(1f), enabled = !saving) {
+					scope.launch { save(ctx) }
+				}
 			}
 		}
 	}
@@ -210,10 +219,13 @@ internal class WordListFixPopup(
 		horizontal.scrollTo((column - viewport.width / 3).coerceIn(0, horizontal.maxValue))
 	}
 
-	private fun save(ctx: Context) {
-		// the document is written on the click, the way the clipboard button reaches its
-		// binder service: the fix has to land before the re-import reads the same file
-		refused = !FileText.writeText(ctx, file, text.text)
+	private suspend fun save(ctx: Context) {
+		if (saving) return
+		saving = true
+		// the write must land before the re-import, but the provider cannot block the field
+		val written = withContext(Dispatchers.IO) { FileText.writeText(ctx, file, text.text) }
+		saving = false
+		refused = !written
 		if (refused) return
 		Dialogs.dismiss(this)
 		onReimport(file)

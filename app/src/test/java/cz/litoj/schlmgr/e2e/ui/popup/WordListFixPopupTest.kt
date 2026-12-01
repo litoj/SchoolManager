@@ -1,6 +1,7 @@
 package cz.litoj.schlmgr.e2e.ui.popup
 
 import android.net.Uri
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -10,12 +11,14 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextRange
 import cz.litoj.schlmgr.R
 import cz.litoj.schlmgr.app.ImportFailureExplanation
+import cz.litoj.schlmgr.app.Startup
 import cz.litoj.schlmgr.app.UserMessages
 import cz.litoj.schlmgr.data.wordlist.WordListParseException
 import cz.litoj.schlmgr.data.wordlist.WordListReader
@@ -34,6 +37,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The editor of a failed word list, opened on the spot that failed.
@@ -61,6 +65,7 @@ class WordListFixPopupTest {
 
 	@Before
 	fun setUp() {
+		Startup.init(RuntimeEnvironment.getApplication())
 		userMessages = UserMessages(RuntimeEnvironment.getApplication())
 		shadowOf(rule.activity.contentResolver).registerOutputStream(file, written)
 	}
@@ -138,6 +143,7 @@ class WordListFixPopupTest {
 
 		field.performTextInput(FIX)
 		rule.onNodeWithText(text(R.string.popup_save_retry)).performClick()
+		rule.waitUntil { reimported.isNotEmpty() }
 
 		assertEquals(FIXED, written.toString("UTF-8"))
 		assertEquals(listOf(file), reimported)
@@ -150,6 +156,7 @@ class WordListFixPopupTest {
 
 		field.performTextInput(FIX)
 		confirmButton().performClick()
+		rule.waitUntil { reimported.isNotEmpty() }
 
 		assertEquals("the spot read as the confirm must be the save", FIXED, written.toString("UTF-8"))
 		assertEquals(listOf(file), reimported)
@@ -161,11 +168,35 @@ class WordListFixPopupTest {
 
 		field.performTextInput(FIX)
 		rule.onNodeWithText(text(R.string.popup_save_retry)).performClick()
+		rule.waitUntil {
+			rule.onAllNodesWithText(text(R.string.popup_save_failed)).fetchSemanticsNodes().isNotEmpty()
+		}
 
 		rule.onNodeWithText(text(R.string.popup_save_failed)).assertIsDisplayed()
 		field.assertTextEquals(FIXED)
 		assertTrue("the editor waits for a writable document", Dialogs.isShowing<WordListFixPopup>())
 		assertTrue("nothing is imported from an unwritten file", reimported.isEmpty())
+	}
+
+	@Test
+	fun `Save writes outside the UI thread`() {
+		val output = ByteArrayOutputStream()
+		val wroteOnMain = AtomicBoolean(false)
+		shadowOf(rule.activity.contentResolver).registerOutputStream(file,
+			object : ByteArrayOutputStream() {
+				override fun write(b: ByteArray, off: Int, len: Int) {
+					if (Looper.myLooper() == Looper.getMainLooper()) wroteOnMain.set(true)
+					output.write(b, off, len)
+				}
+			})
+		showFix()
+		field.performTextInput(FIX)
+
+		rule.onNodeWithText(text(R.string.popup_save_retry)).performClick()
+		rule.waitUntil { reimported.isNotEmpty() }
+
+		assertFalse("the document write left the UI thread", wroteOnMain.get())
+		assertEquals(FIXED, output.toString("UTF-8"))
 	}
 
 	@Test
