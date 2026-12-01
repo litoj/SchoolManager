@@ -20,10 +20,10 @@ import cz.litoj.schlmgr.ui.component.ItemListCallbacks
 import cz.litoj.schlmgr.ui.component.PasteActionBar
 import cz.litoj.schlmgr.ui.component.SelectionActionBar
 import cz.litoj.schlmgr.ui.component.fabDragVisibility
+import cz.litoj.schlmgr.ui.component.rememberActionConfigs
 import cz.litoj.schlmgr.ui.component.rememberFabVisibility
 import cz.litoj.schlmgr.ui.popup.MessagePopup
 import cz.litoj.schlmgr.ui.shell.editFilter
-import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.ExplorerRowVariant
 import cz.litoj.schlmgr.ui.viewmodel.selectionOverflowMenu
 
@@ -47,6 +47,7 @@ internal fun SubjectsContent(
 	var pressHeld by remember { mutableStateOf(false) }
 	// the New button visibility follows the drag gesture, not the list scroll
 	val fabVisibility = rememberFabVisibility()
+	val actionConfigs = rememberActionConfigs(settings)
 	// a load landing resets the button, an insert or delete keeps it hidden
 	LaunchedEffect(state.contentStep) { fabVisibility.show() }
 	Box(modifier) {
@@ -84,7 +85,7 @@ internal fun SubjectsContent(
 				// the row shows its selection tint at once, the strip only after the lift
 				listState.selectionActive && !pressHeld -> {
 					// the read lands on every recomposition, so a settings change reaches the next selection
-					val config = ActionConfig.load(settings)
+					val config = actionConfigs.selection
 					SelectionActionBar(
 						userMessages = userMessages,
 						config = config,

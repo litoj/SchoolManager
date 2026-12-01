@@ -24,6 +24,7 @@ import cz.litoj.schlmgr.app.UserMessages
 import cz.litoj.schlmgr.data.transfer.FileGateway
 import cz.litoj.schlmgr.ui.component.ExplorerPasteHeader
 import cz.litoj.schlmgr.ui.component.ExplorerSearchControls
+import cz.litoj.schlmgr.ui.component.rememberActionConfigs
 import cz.litoj.schlmgr.ui.activity.MainActivity
 import cz.litoj.schlmgr.ui.popup.ContinuePopup
 import cz.litoj.schlmgr.ui.popup.CreatorContent
@@ -43,8 +44,6 @@ import cz.litoj.schlmgr.ui.viewmodel.explorerMenu
 import cz.litoj.schlmgr.ui.viewmodel.InfoBar
 import cz.litoj.schlmgr.ui.viewmodel.RowKind
 import cz.litoj.schlmgr.ui.viewmodel.SearchUi
-import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
-import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
 
 private fun creatorKind(kind: RowKind) = when (kind) {
 	RowKind.SUBJECT -> CreatorPopup.Kind.NEW_SUBJECT
@@ -78,6 +77,7 @@ fun SubjectsScreen(
 	val fieldOpen = state.searchUi != SearchUi.OFF
 	val searchBlockedReason = viewModel.searchBlockedReason
 	val exportBlockedReason = viewModel.exportBlockedReason
+	val actionConfigs = rememberActionConfigs(settings)
 
 	// the pickers for the import and export requests.
 	val createWordFile = rememberLauncherForActivityResult(
@@ -195,7 +195,7 @@ fun SubjectsScreen(
 			searchBlockedReason = searchBlockedReason,
 			entries = explorerMenu(
 				viewModel.menuKind, selecting = false, listState.singleSelected,
-				ActionConfig.load(settings), TopActionConfig.load(settings), exportBlockedReason,
+				actionConfigs.selection, actionConfigs.top, exportBlockedReason,
 				filterActive = (state.info as? InfoBar.Search)?.criteria?.isNotEmpty() == true,
 				searchBlockedReason = searchBlockedReason,
 				selectAllBlockedReason = viewModel.selectAllBlockedReason,

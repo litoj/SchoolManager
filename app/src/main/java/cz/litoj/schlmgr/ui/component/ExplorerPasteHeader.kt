@@ -13,8 +13,6 @@ import cz.litoj.schlmgr.app.UserMessages
 import cz.litoj.schlmgr.ui.shell.TopBar
 import cz.litoj.schlmgr.ui.shell.TopBarNav
 import cz.litoj.schlmgr.ui.shell.pickExplorerMenu
-import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
-import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.ExplorerViewModel
 import cz.litoj.schlmgr.ui.viewmodel.InfoBar
 import cz.litoj.schlmgr.ui.viewmodel.SearchUi
@@ -35,6 +33,7 @@ fun ExplorerPasteHeader(
 	val query by viewModel.query.collectAsStateWithLifecycle()
 	val fieldOpen = state.searchUi != SearchUi.OFF
 	val searchBlockedReason = viewModel.searchBlockedReason
+	val actionConfigs = rememberActionConfigs(settings)
 	BoxWithConstraints(Modifier.fillMaxWidth()) {
 		TopBar {
 			TopBarNav(
@@ -53,7 +52,7 @@ fun ExplorerPasteHeader(
 				searchBlockedReason = searchBlockedReason,
 				entries = explorerMenu(
 					viewModel.menuKind, selecting = false, singleSelected = false,
-					ActionConfig.load(settings), TopActionConfig.load(settings),
+					actionConfigs.selection, actionConfigs.top,
 					filterActive = (state.info as? InfoBar.Search)?.criteria?.isNotEmpty() == true,
 					searchBlockedReason = searchBlockedReason,
 					selectAllBlockedReason = R.string.unavailable_paste_armed,

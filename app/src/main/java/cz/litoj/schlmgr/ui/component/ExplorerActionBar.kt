@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -27,15 +30,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.litoj.schlmgr.R
+import cz.litoj.schlmgr.app.Settings
 import cz.litoj.schlmgr.app.UserMessages
 import cz.litoj.schlmgr.ui.shell.MenuEntry
 import cz.litoj.schlmgr.ui.shell.MenuHost
 import cz.litoj.schlmgr.ui.viewmodel.ACTION_SLOT_RATIO
 import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction
+import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.actionLayout
 import cz.litoj.schlmgr.ui.viewmodel.icon
 import cz.litoj.schlmgr.ui.viewmodel.label
+
+internal data class ExplorerActionConfigs(val selection: ActionConfig, val top: TopActionConfig)
+
+/** The preferences publish one revision, whose return to this composition loads the current orders. */
+@Composable
+internal fun rememberActionConfigs(settings: Settings): ExplorerActionConfigs {
+	val revision by settings.changes.collectAsStateWithLifecycle()
+	return remember(settings, revision) {
+		ExplorerActionConfigs(ActionConfig.load(settings), TopActionConfig.load(settings))
+	}
+}
 
 // the strip wears the primary header treatment, so its items read as actions at once
 private val BarColor @Composable get() = ExplorerColors.header

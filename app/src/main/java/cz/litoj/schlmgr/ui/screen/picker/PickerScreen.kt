@@ -18,6 +18,7 @@ import cz.litoj.schlmgr.ui.component.ExplorerScaffold
 import cz.litoj.schlmgr.ui.component.ExplorerSearchControls
 import cz.litoj.schlmgr.ui.component.ItemListCallbacks
 import cz.litoj.schlmgr.ui.component.PickerActionBar
+import cz.litoj.schlmgr.ui.component.rememberActionConfigs
 import cz.litoj.schlmgr.ui.shell.editFilter
 import cz.litoj.schlmgr.ui.shell.ExplorerBackHandler
 import cz.litoj.schlmgr.ui.shell.TopBar
@@ -25,8 +26,6 @@ import cz.litoj.schlmgr.ui.shell.TopBarNav
 import cz.litoj.schlmgr.ui.shell.explorerBack
 import cz.litoj.schlmgr.ui.shell.headerShadow
 import cz.litoj.schlmgr.ui.shell.pickExplorerMenu
-import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
-import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.explorerMenu
 import cz.litoj.schlmgr.ui.viewmodel.InfoBar
 import cz.litoj.schlmgr.ui.viewmodel.SearchUi
@@ -56,6 +55,7 @@ fun PickerScreen(
 	// the field stays through the results, since the query marks what the list shows
 	val fieldOpen = state.searchUi != SearchUi.OFF
 	val searchBlockedReason = viewModel.searchBlockedReason
+	val actionConfigs = rememberActionConfigs(settings)
 
 	// the one navigation step of the picker, where confirm or cancel closes it
 	LaunchedEffect(viewModel) {
@@ -85,7 +85,7 @@ fun PickerScreen(
 			searchBlockedReason = searchBlockedReason,
 			entries = explorerMenu(
 				viewModel.menuKind, selecting = false, singleSelected = false,
-				ActionConfig.load(settings), TopActionConfig.load(settings),
+				actionConfigs.selection, actionConfigs.top,
 				filterActive = (state.info as? InfoBar.Search)?.criteria?.isNotEmpty() == true,
 				searchBlockedReason = searchBlockedReason,
 			),
