@@ -1,8 +1,10 @@
 package cz.litoj.schlmgr.e2e.ui.popup
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import cz.litoj.schlmgr.R
 import cz.litoj.schlmgr.data.db.DbItem
 import cz.litoj.schlmgr.data.db.ItemKind
 import cz.litoj.schlmgr.ui.popup.Dialogs
@@ -14,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
@@ -49,5 +52,15 @@ class ReferencePopupOkTest {
 			assertEquals(listOf(listOf(1, 2)), commits)
 			assertFalse(Dialogs.isShowing<ReferencePopup>())
 		}
+	}
+
+	@Test
+	fun `the removal action names its reference`() {
+		val popup = ReferencePopup(listOf(
+			DbItem(id = 2, name = "dog", description = "", type = ItemKind.WORD)))
+		rule.setContent { popup.Content() }
+		val label = RuntimeEnvironment.getApplication().getString(R.string.action_remove_reference, "dog")
+
+		rule.onNodeWithContentDescription(label).assertExists()
 	}
 }

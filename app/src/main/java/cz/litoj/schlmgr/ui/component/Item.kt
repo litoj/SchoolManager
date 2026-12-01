@@ -137,7 +137,7 @@ fun Item(
 										}
 									}
 									if (line.description.isNotEmpty() && !ItemRow.showsDescription(line.description) && onInnerInfo != null) {
-										ActionSlot { InfoActionIcon { onInnerInfo(line) } }
+										ActionSlot { InfoActionIcon(line.name) { onInnerInfo(line) } }
 									}
 								}
 							}

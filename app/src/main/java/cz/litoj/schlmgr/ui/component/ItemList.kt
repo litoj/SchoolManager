@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -192,24 +193,49 @@ internal class DoubleTapDetector(private val spanPx: Float, private val windowMs
 	private var lastPosition = Offset.Zero
 	private var lastAt = 0L
 	private var lastWasWord = false
+	private var downPosition = Offset.Zero
+	private var downAt = 0L
+	private var downWasWord = false
+	private var candidate = false
+	private var moved = false
 
-	/**
-	 * Records a tap down and answers whether it closes a double.
-	 * - the caller consumes the down, so no row sees the tap.
-	 */
-	fun onDown(position: Offset, at: Long, isWord: Boolean): Boolean {
-		val closes = lastWasWord && at - lastAt <= windowMs &&
-			(position - lastPosition).getDistance() <= spanPx
-		lastPosition = position
-		lastAt = at
-		lastWasWord = isWord
+	/** Arms a pair from the previous completed tap, without consuming its down. */
+	fun onDown(position: Offset, at: Long, isWord: Boolean) {
+		candidate = lastWasWord && at - lastAt <= windowMs && (position - lastPosition).getDistance() <= spanPx
+		downPosition = position
+		downAt = at
+		downWasWord = isWord
+		moved = false
+	}
+
+	fun onMove(position: Offset) {
+		if ((position - downPosition).getDistance() > spanPx) moved = true
+	}
+
+	/** Reports a completed double, whose caller consumes the second release. */
+	fun onUp(position: Offset, at: Long): Boolean {
+		val validTap = !moved && at - downAt <= windowMs
+		val closes = candidate && validTap && at - lastAt <= windowMs
+		candidate = false
+		moved = false
+		if (closes) reset()
+		else {
+			lastPosition = position
+			lastAt = at
+			lastWasWord = downWasWord && validTap
+		}
 		return closes
 	}
 
+	/** Cancels the current press and drops the previous tap. */
+	fun onCancel() = reset()
+
 	/** A content change must not pair taps from the list before it. */
 	fun reset() {
-		lastAt = 0
+		lastAt = 0L
 		lastWasWord = false
+		candidate = false
+		moved = false
 	}
 }
 
@@ -293,14 +319,24 @@ fun ItemList(
 	val tapModifier = Modifier.pointerInput(doubleTap) {
 		awaitEachGesture {
 			val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-			// the row under the tap decides the kind, a chapter or note
-			// never opens a double
+			// the row under the tap decides the kind, a chapter or note never opens a double
 			val open = rowAt(listState, down.position.y)
 			val onWord = open?.contentType == RowKind.WORD || open == null
-			if (!selectionActive && doubleTap.onDown(down.position, down.uptimeMillis, onWord)) {
-				// the list takes the second tap of a double, no row ever sees it
-				down.consume()
-				onDoubleTap()
+			if (!selectionActive) doubleTap.onDown(down.position, down.uptimeMillis, onWord)
+			while (true) {
+				val event = awaitPointerEvent(PointerEventPass.Initial)
+				val change = event.changes.firstOrNull { it.id == down.id } ?: continue
+				if (!change.pressed) {
+					if (change.changedToUp()) {
+						if (doubleTap.onUp(change.position, change.uptimeMillis) && !selectionActive) {
+							// the completed double takes the second release, so the row sees one tap
+							change.consume()
+							onDoubleTap()
+						}
+					} else doubleTap.onCancel()
+					break
+				}
+				doubleTap.onMove(change.position)
 			}
 		}
 	}
@@ -355,7 +391,7 @@ fun ItemList(
 					.animateItem(fadeInSpec = null, placementSpec = RowPlacementSpec, fadeOutSpec = null)
 					.animateContentSize(animationSpec = RowSizeSpec),
 				infoAction = if (!state.pickerMode && item.description.isNotEmpty() && !ItemRow.showsDescription(item.description)) {
-					{ InfoActionIcon { callbacks.onInfo(index) } }
+					{ InfoActionIcon(item.name) { callbacks.onInfo(index) } }
 				} else null,
 				// a reference row jumps to its home from wherever it shows
 				referenceAction = if (!state.pickerMode && item.hasSource) {
@@ -525,8 +561,8 @@ private val RowSizeSpec = spring<IntSize>(
 )
 
 @Composable
-internal fun InfoActionIcon(onClick: () -> Unit) {
-	ActionIcon(R.drawable.ic_desc_popup, onClick)
+internal fun InfoActionIcon(name: String, onClick: () -> Unit) {
+	ActionIcon(R.drawable.ic_desc_popup, onClick, R.string.action_show_description, arrayOf(name))
 }
 
 @Composable
@@ -535,8 +571,8 @@ internal fun ReferenceActionIcon(onClick: () -> Unit) {
 }
 
 @Composable
-private fun ActionIcon(res: Int, onClick: () -> Unit, description: Int? = null) {
-	val label = if (description != null) stringResource(description) else null
+private fun ActionIcon(res: Int, onClick: () -> Unit, description: Int? = null, args: Array<out Any> = emptyArray()) {
+	val label = if (description != null) stringResource(description, *args) else null
 	Image(
 		painterResource(res),
 		contentDescription = label,

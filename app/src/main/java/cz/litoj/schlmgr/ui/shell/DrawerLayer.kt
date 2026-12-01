@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
@@ -16,16 +17,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import cz.litoj.schlmgr.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -47,17 +57,23 @@ fun DrawerLayer(
 	content: @Composable () -> Unit,
 ) {
 	val drag = remember { DraggableState { state.dragBy(it) } }
+	val panelFocus = remember { FocusRequester() }
+	val panelTitle = stringResource(R.string.menu_label)
 	Box(Modifier.fillMaxSize()) {
+		val scrimmed by remember { derivedStateOf { state.scrimFraction > 0f } }
 		// the content takes no drawer gestures.
 		// - the drawer opens only through the bar icon.
 		// - the horizontal swipe of the explorer, the sibling switch, stays with the content
-		Box(Modifier.fillMaxSize()) { content() }
+		val hidden = if (scrimmed) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier
+		Box(Modifier.fillMaxSize().then(hidden)) { content() }
 
 		// the drawer owns its back press while it is open.
 		// - it sits after the content, so it outranks the back ladder of every screen.
 		// - the press closes the topmost state instead of acting behind the drawer.
 		// the back gate follows the panel itself, so a closing animation keeps it too
-		val scrimmed by remember { derivedStateOf { state.scrimFraction > 0f } }
+		LaunchedEffect(scrimmed) {
+			if (scrimmed) runCatching { panelFocus.requestFocus() }
+		}
 		BackHandler(enabled = scrimmed) { state.close() }
 
 		// the scrim exists only while the panel is out.
@@ -81,6 +97,9 @@ fun DrawerLayer(
 				.offset { IntOffset(state.offset.value.roundToInt(), 0) }
 				.fillMaxHeight()
 				.width(DrawerWidth)
+				.semantics { paneTitle = panelTitle }
+				.focusRequester(panelFocus)
+				.focusable()
 				.draggable(drag, Orientation.Horizontal, onDragStopped = { state.settle(it) })
 		) { drawerContent() }
 	}

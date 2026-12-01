@@ -46,7 +46,15 @@ class FlipConflictPopupHelpTest {
 			DbItem(id = 1, name = "pes", description = "", type = ItemKind.TRANSLATION),
 			outside = emptyList(), scheduled = emptyList())))
 
-	private fun text(res: Int): String = RuntimeEnvironment.getApplication().getString(res)
+	private fun text(res: Int, vararg args: Any) = RuntimeEnvironment.getApplication().getString(res, *args)
+
+	@Test
+	fun `the conflict removal names its row`() {
+		val popup = round()
+		rule.setContent { popup.Content() }
+
+		rule.onNodeWithContentDescription(text(R.string.action_remove_conflict, "pes")).assertExists()
+	}
 
 	@Test
 	fun `the title info icon opens the help`() {

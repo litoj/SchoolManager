@@ -188,7 +188,7 @@ class FlipConflictPopup(conflicts: List<FlipConflict>) : DialogSpec {
 				}
 				Icon(
 					painterResource(R.drawable.ic_cancel_round),
-					contentDescription = null,
+					contentDescription = stringResource(R.string.action_remove_conflict, row.source.name),
 					tint = Color.Unspecified,
 					modifier = Modifier
 						.padding(start = 12.5.dp)

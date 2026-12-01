@@ -111,7 +111,7 @@ class ReferencePopup(
 				)
 				Icon(
 					painterResource(R.drawable.ic_cancel_round),
-					contentDescription = null,
+					contentDescription = stringResource(R.string.action_remove_reference, item.name),
 					tint = Color.Unspecified,
 					modifier = Modifier
 						.padding(start = 12.5.dp)

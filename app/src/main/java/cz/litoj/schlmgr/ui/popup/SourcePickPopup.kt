@@ -1,6 +1,7 @@
 package cz.litoj.schlmgr.ui.popup
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,7 +69,7 @@ class SourcePickPopup(
 						CrumbChain(
 							path.relativeTo(origin).map { it.name },
 							TextColor,
-							modifier = Modifier.padding(horizontal = 5.dp),
+							modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 5.dp),
 						)
 					}
 					if (index < paths.lastIndex) HairlineDivider()
