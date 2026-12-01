@@ -64,7 +64,7 @@ internal class InfoStrip(
 		infoJob?.cancel()
 		val kinds = host.rows().groupingBy { it.item.type }.eachCount()
 		val info = if (container == null) InfoBar.Root(kinds.values.sum())
-			else InfoBar.Children(kinds, fresh?.ratio ?: -1, container.description)
+			else InfoBar.Children(kinds, fresh?.ratio ?: -1, fresh?.description ?: container.description)
 		host.publishInfoAndCrumbs(info)
 	}
 
@@ -90,7 +90,7 @@ internal class InfoStrip(
 	private suspend fun infoBarOf(container: DbItem?, kinds: Map<ItemKind, Int>): InfoBar {
 		if (container != null) {
 			val fresh = checkNotNull(graphs).get(container.id)
-			return InfoBar.Children(kinds, fresh?.ratio ?: -1, container.description)
+			return InfoBar.Children(kinds, fresh?.ratio ?: -1, fresh?.description ?: container.description)
 		}
 		return InfoBar.Root(kinds.values.sum())
 	}

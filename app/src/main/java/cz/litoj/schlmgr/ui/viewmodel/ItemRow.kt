@@ -27,7 +27,7 @@ data class SearchRowOptions(val parse: Boolean, val searchDefFlip: Boolean)
  * - the mutable fields are main-owned, since an io read snapshots them on main first.
  * - the displayed ones are Compose state, so the row renders itself and no copy travels to the screen.
  */
-class ItemRow(item: DbItem, parentId: Int?, position: Int) : RowView {
+class ItemRow(item: DbItem, parentId: Int?, position: Int, options: SearchRowOptions? = null) : RowView {
 
 	/** The LazyColumn key, the row's database id. */
 	override val key: Any get() = item.id
@@ -99,7 +99,7 @@ class ItemRow(item: DbItem, parentId: Int?, position: Int) : RowView {
 	 */
 	private var flipContent: List<DbItem>? = null
 	private var flipGeneration = 0
-	private var searchOptions: SearchRowOptions? = null
+	private var searchOptions: SearchRowOptions? = options
 
 	/**
 	 * Whether the referenced row still lives in a container besides this one.
@@ -431,8 +431,7 @@ class ItemRow(item: DbItem, parentId: Int?, position: Int) : RowView {
 			options: SearchRowOptions? = null,
 		): ItemRow {
 			val parent = path.lastOrNull()?.id
-			val row = ItemRow(item, null, position)
-			row.searchOptions = options
+			val row = ItemRow(item, null, position, options)
 			row.path = ArrayList(path)
 			row.shownPath = ArrayList(shownPath)
 			row.parentId = parent

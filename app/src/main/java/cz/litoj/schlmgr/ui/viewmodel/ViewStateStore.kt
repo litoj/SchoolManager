@@ -73,8 +73,13 @@ internal class ViewStateStore {
 		return level[containerId]
 	}
 
-	/** The remembered sibling order of a container, null when no order was captured yet. */
-	fun orderOf(containerId: Int): List<Int>? = level[containerId]?.order
+	/** The remembered sibling order, including a parent stored above the current level. */
+	fun orderOf(containerId: Int): List<Int>? {
+		level[containerId]?.order?.let { return it }
+		val ancestor = pathIds.indexOf(containerId)
+		if (ancestor < 0) return null
+		return parents.getOrNull(ancestor + 1)?.order
+	}
 
 	/**
 	 * The order of the root, whose captured state can be above the open container.

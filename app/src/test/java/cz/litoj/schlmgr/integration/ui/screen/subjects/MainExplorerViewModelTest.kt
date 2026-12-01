@@ -189,6 +189,19 @@ class MainExplorerViewModelTest {
 	}
 
 	@Test
+	fun `a database description write refreshes the info text`() {
+		seed()
+		val model = vmIn("A")
+		val chapter = model.items().single()
+		model.onItemClick(chapter)
+
+		runBlocking { dependencies.itemEditor.setDescription(chapter.item.id, "fresh description") }
+		model.refreshInfo()
+
+		assertEquals("fresh description", (model.state.value.info as InfoBar.Children).description)
+	}
+
+	@Test
 	fun `a database counter write refreshes the rows and container info`() {
 		val (aId, _) = seed()
 		val chapter = ItemRepository.children(aId).single()
@@ -272,17 +285,17 @@ class MainExplorerViewModelTest {
 	@Test
 	fun `siblings advance and retreat in the custom parent order`() {
 		val a = ItemRepository.createSubject("A", null)
+		ItemRepository.createChapter(a.id, "beta", null)
 		ItemRepository.createChapter(a.id, "alpha", null)
-		ItemRepository.createChapter(a.id, "zulu", null)
 		ItemRepository.createChapter(a.id, "mid", null)
 		val model = vmIn("A")
 		model.onMenuItemClick(MenuId.SORT_ALPHA_ZA)
-		model.onItemClick(model.items().single { it.item.name == "zulu" })
+		model.onItemClick(model.items().single { it.item.name == "mid" })
 
 		model.openSibling(1)
-		assertEquals("mid", model.history.path.last().name)
+		assertEquals("beta", model.history.path.last().name)
 		model.openSibling(-1)
-		assertEquals("zulu", model.history.path.last().name)
+		assertEquals("mid", model.history.path.last().name)
 	}
 
 	/** One return to the stored order: the sort it comes back from, the rows the view stores. */

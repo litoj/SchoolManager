@@ -94,8 +94,13 @@ internal class SubjectsTransfer(
 				host.ctx, host::postToUi, uri, "",
 				{ open }, { atRoot },
 				{
-					host.requestScrollToBottom()
-					host.setContent(null)
+					if (host.path.isEmpty()) {
+						host.requestScrollToBottom()
+						host.setContent(null)
+					} else {
+						host.reloadContent()
+						host.refreshInfo()
+					}
 				},
 				{
 					host.requestScrollToBottom()

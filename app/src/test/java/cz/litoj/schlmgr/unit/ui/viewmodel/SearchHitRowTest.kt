@@ -5,6 +5,7 @@ import cz.litoj.schlmgr.data.db.DbLink
 import cz.litoj.schlmgr.data.db.ItemKind
 import cz.litoj.schlmgr.support.setRowOptions
 import cz.litoj.schlmgr.ui.viewmodel.ItemRow
+import cz.litoj.schlmgr.ui.viewmodel.SearchRowOptions
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,6 +68,20 @@ class SearchHitRowTest {
 		val row = ItemRow.ofSearchHit(word, listOf(parent), 1, emptyList(), translations)
 		assertFalse(row.flipped)
 		assertEquals("w", row.toShow)
+	}
+
+	@Test
+	fun `an unflipped hit renders with its own parse snapshot`() {
+		val previous = ItemRow.parse
+		try {
+			setRowOptions(parse = false)
+			val row = ItemRow.ofSearchHit(word.copy(name = "one\\/two"), listOf(parent), 1, emptyList(),
+				options = SearchRowOptions(parse = true, searchDefFlip = false))
+
+			assertEquals(ItemRow.nameParser("one\\/two", true), row.toShow)
+		} finally {
+			setRowOptions(parse = previous)
+		}
 	}
 
 	@Test
