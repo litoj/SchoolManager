@@ -49,6 +49,7 @@ class TestSetupStateTest {
 	/** The doors refresh the counts, which read the database. */
 	@Before
 	fun fakeTree() {
+		testSetup.reset()
 		settings = Settings(RuntimeEnvironment.getApplication())
 		db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), ItemDatabase::class.java)
 			.allowMainThreadQueries()

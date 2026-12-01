@@ -47,6 +47,7 @@ class TestSetupViewModelTest {
 	/** The doors refresh the counts, which read the database. */
 	@Before
 	fun fakeTree() {
+		testSetup.reset()
 		val app = RuntimeEnvironment.getApplication()
 		settings = Settings(app)
 		userMessages = UserMessages(app)

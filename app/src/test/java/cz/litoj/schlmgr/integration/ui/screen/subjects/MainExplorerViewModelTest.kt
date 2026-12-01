@@ -73,6 +73,8 @@ class MainExplorerViewModelTest {
 
 	@Before
 	fun setUp() {
+		TestSetupState.shared.reset()
+		TestSetupState.shared.childrenLookup = ItemRepository::children
 		setRowOptions(searchDefFlip = false, defFlip = true)
 		GlobalDependencies.appContext = RuntimeEnvironment.getApplication()
 		freshDb()
@@ -80,6 +82,8 @@ class MainExplorerViewModelTest {
 
 	@After
 	fun tearDown() {
+		TestSetupState.shared.reset()
+		TestSetupState.shared.childrenLookup = ItemRepository::children
 		Dialogs.clear()
 		db.close()
 		ItemRepository.resetForTest()
