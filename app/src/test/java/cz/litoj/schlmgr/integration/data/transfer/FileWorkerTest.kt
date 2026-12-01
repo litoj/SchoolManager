@@ -535,6 +535,14 @@ class FileWorkerTest {
 		assertEquals(0, ItemRepository.subjects().size)
 		assertEquals(0, reloads.root)
 		assertEquals(0, reloads.current)
+		assertTrue("a failed tree keeps no editor grant", held(lastPick).isEmpty())
+	}
+
+	@Test
+	fun `a stored JSON import gives its grant back`() {
+		importPicked("tree.hjson", { null }, tree, holds = true)
+
+		assertTrue("the imported tree holds no grant", held(lastPick).isEmpty())
 	}
 
 	@Test

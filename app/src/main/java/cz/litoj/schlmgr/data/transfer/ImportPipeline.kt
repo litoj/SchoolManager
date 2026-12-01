@@ -58,6 +58,8 @@ abstract class FileWorker(
 		} catch (e: StackOverflowError) {
 			// pathologically nested input, a parse failure rather than a process crash
 			onParseFail(IllegalArgumentException("The file nests too deeply", e))
+		} finally {
+			if (releaseSourceOnExit) sourceUri?.let { FileGateway.releaseEdit(appContext, it) }
 		}
 	}
 
@@ -66,6 +68,9 @@ abstract class FileWorker(
 
 	/** The document a failure of this worker came from, the file the editor fixes. */
 	protected open val sourceUri: Uri? get() = null
+
+	/** A worker without a repair editor returns its held grant on every exit. */
+	protected open val releaseSourceOnExit: Boolean get() = false
 
 	/** The text of that document, the content the editor shows for it. */
 	protected var sourceText: String? = null
@@ -238,6 +243,10 @@ class JsonTreeImport(
 			notifyImported(result)
 		}
 	}
+
+	override val sourceUri: Uri? get() = uri
+
+	override val releaseSourceOnExit: Boolean get() = true
 
 	override fun failureName(): String = uri.toString()
 }
