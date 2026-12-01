@@ -15,11 +15,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -75,10 +78,13 @@ fun SettingsScreen(viewModel: SettingsViewModel, userMessages: UserMessages, onB
 @Composable
 private fun SettingsList(state: SettingsState, modifier: Modifier = Modifier) {
 	val keyboard = LocalSoftwareKeyboardController.current
+	val scrollState = rememberScrollState()
+	var viewportTop by remember { mutableFloatStateOf(0f) }
 	Column(
 		modifier
 			.fillMaxSize()
-			.verticalScroll(rememberScrollState()),
+			.onGloballyPositioned { viewportTop = it.positionInRoot().y }
+			.verticalScroll(scrollState),
 	) {
 		BigHeader(stringResource(R.string.setts_explorer), R.drawable.ic_subject, colorResource(R.color.colorOnHeader))
 		SettingSwitchRow(
@@ -138,7 +144,7 @@ private fun SettingsList(state: SettingsState, modifier: Modifier = Modifier) {
 			Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
 			style = TextStyle(fontSize = 13.sp, color = DefaultTextColor),
 		)
-		TopBarEditor(state)
+		TopBarEditor(state, scrollState, viewportTop)
 		// the selection actions are a subsection of the explorer, since they act on its list
 		SectionHeader(stringResource(R.string.setts_selection_bar), level = 0)
 		Text(
@@ -146,7 +152,7 @@ private fun SettingsList(state: SettingsState, modifier: Modifier = Modifier) {
 			Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
 			style = TextStyle(fontSize = 13.sp, color = DefaultTextColor),
 		)
-		SelectionBarEditor(state)
+		SelectionBarEditor(state, scrollState, viewportTop)
 		BigHeader(stringResource(R.string.help_test), R.drawable.ic_test, colorResource(R.color.colorOnHeader))
 		SettingNumberRow(
 			stringResource(R.string.setts_test_amount), state.amountText, state::setAmount,

@@ -431,9 +431,9 @@ internal fun scrollStep(y: Float, viewportHeight: Float, edgeZone: Float, maxSte
 	return if (useTop) -step else step
 }
 
-private val EdgeZone = 120.dp
+internal val EdgeZone = 120.dp
 /** The auto-scroll step at the very edge. Inside [EdgeZone] it ramps up to this. */
-private val ScrollStep = 12.dp
+internal val ScrollStep = 12.dp
 /** How long the auto-scroll loop waits between steps: one step per frame at 60 Hz. */
-private const val FrameMillis = 16L
+internal const val FrameMillis = 16L
 private val TopPullThreshold = 40.dp

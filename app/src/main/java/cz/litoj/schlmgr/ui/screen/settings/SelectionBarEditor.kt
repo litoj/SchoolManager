@@ -3,8 +3,11 @@ package cz.litoj.schlmgr.ui.screen.settings
 import androidx.annotation.ColorRes
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -20,6 +23,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,10 +33,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -44,7 +52,11 @@ import androidx.compose.ui.zIndex
 import cz.litoj.schlmgr.R
 import cz.litoj.schlmgr.ui.component.ActionStripHeight
 import cz.litoj.schlmgr.ui.component.DefaultTextColor
+import cz.litoj.schlmgr.ui.component.EdgeZone
+import cz.litoj.schlmgr.ui.component.FrameMillis
 import cz.litoj.schlmgr.ui.component.IconSize
+import cz.litoj.schlmgr.ui.component.ScrollStep
+import cz.litoj.schlmgr.ui.component.scrollStep
 import cz.litoj.schlmgr.ui.shell.TopBarSizes
 import cz.litoj.schlmgr.ui.viewmodel.ACTION_SLOT_RATIO
 import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
@@ -54,9 +66,18 @@ import cz.litoj.schlmgr.ui.viewmodel.actionLayout
 import cz.litoj.schlmgr.ui.viewmodel.description
 import cz.litoj.schlmgr.ui.viewmodel.icon
 import cz.litoj.schlmgr.ui.viewmodel.label
+import kotlin.math.abs
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 @Composable
-internal fun SelectionBarEditor(state: SettingsState) {
+internal fun SelectionBarEditor(
+	state: SettingsState,
+	scrollState: ScrollState? = null,
+	viewportTop: Float = 0f,
+) {
 	BoxWithConstraints(Modifier.fillMaxWidth()) {
 		val config = ActionConfig(state.selectionOrder)
 		val browseBar = config.bar(
@@ -74,12 +95,18 @@ internal fun SelectionBarEditor(state: SettingsState) {
 			tagOf = { "action_${it.name}" },
 			highlighted = { it in browseBar || it in searchBar },
 			placementOf = { placementOf(it, browseBar, searchBar) },
+			scrollState = scrollState,
+			viewportTop = viewportTop,
 		)
 	}
 }
 
 @Composable
-internal fun TopBarEditor(state: SettingsState) {
+internal fun TopBarEditor(
+	state: SettingsState,
+	scrollState: ScrollState? = null,
+	viewportTop: Float = 0f,
+) {
 	BoxWithConstraints(Modifier.fillMaxWidth()) {
 		val direct = state.topOrder.take(
 			actionLayout(
@@ -96,6 +123,8 @@ internal fun TopBarEditor(state: SettingsState) {
 			placementOf = {
 				stringResource(if (it in direct) R.string.setts_place_top else R.string.setts_place_more)
 			},
+			scrollState = scrollState,
+			viewportTop = viewportTop,
 		)
 	}
 }
@@ -111,57 +140,121 @@ private fun <T> ActionOrderEditor(
 	tagOf: (T) -> String,
 	highlighted: (T) -> Boolean,
 	placementOf: @Composable (T) -> String,
+	scrollState: ScrollState?,
+	viewportTop: Float,
 ) {
 	var dragging by remember { mutableStateOf<T?>(null) }
 	var fingerY by remember { mutableFloatStateOf(0f) }
 	var grabOffset by remember { mutableFloatStateOf(0f) }
 	val rowBounds = remember { mutableMapOf<Int, Rect>() }
 	val haptic = LocalHapticFeedback.current
+	val currentActions by rememberUpdatedState(actions)
+	val armed = remember { ArmedSettingDrag<T>() }
+	val scope = rememberCoroutineScope()
+	val edge = with(LocalDensity.current) { EdgeZone.toPx() }
+	val speed = with(LocalDensity.current) { ScrollStep.toPx() }
+	val slop = LocalViewConfiguration.current.touchSlop
+	val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
+	var editorTop by remember { mutableFloatStateOf(0f) }
 	fun middleOf(index: Int): Float =
 		rowBounds[index]?.let { (it.top + it.bottom) / 2f } ?: 0f
 
 	/** The floating row sits at the finger, keeping the grabbed spot under it. */
 	fun draggedOffset(action: T): Float {
-		val slot = actions.indexOf(action).takeIf { it >= 0 } ?: return 0f
+		val slot = currentActions.indexOf(action).takeIf { it >= 0 } ?: return 0f
 		val top = rowBounds[slot]?.top ?: return 0f
 		return fingerY - grabOffset - top
 	}
 
 	/** The insertion slot among the other rows, where the finger passed their middles. */
 	fun insertAt(dragged: T): Int {
-		val from = actions.indexOf(dragged)
-		return actions.indices.count { it != from && middleOf(it) < fingerY }
+		val from = currentActions.indexOf(dragged)
+		return currentActions.indices.count { it != from && middleOf(it) < fingerY }
 	}
 
 	/** The row the insertion line stands before, null for after the last row. */
 	fun lineBefore(dragged: T): Int? {
-		val from = actions.indexOf(dragged)
-		return actions.indices.firstOrNull { it != from && middleOf(it) >= fingerY }
+		val from = currentActions.indexOf(dragged)
+		return currentActions.indices.firstOrNull { it != from && middleOf(it) >= fingerY }
 	}
 
 	fun endDrag() {
 		val dragged = dragging ?: return
 		// the list moved nothing during the drag, so the drop lands the one move
-		val from = actions.indexOf(dragged)
+		val from = currentActions.indexOf(dragged)
 		val to = insertAt(dragged)
 		if (to != from) onMove(from, to)
 		dragging = null
 	}
 
 	fun startDrag(action: T, yInRow: Float) {
-		val index = actions.indexOf(action)
+		val index = currentActions.indexOf(action)
 		dragging = action
 		grabOffset = yInRow
 		fingerY = (rowBounds[index]?.top ?: 0f) + yInRow
 		haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 	}
 
+	fun startAutoScroll() {
+		val scroll = scrollState ?: return
+		if (scroll.viewportSize <= 0) return
+		armed.autoScroll?.cancel()
+		armed.autoScroll = scope.launch {
+			while (isActive) {
+				val dy = scrollStep(fingerY - viewportTop, scroll.viewportSize.toFloat(), edge, speed)
+				if (dy != 0f) scroll.scrollBy(dy)
+				delay(FrameMillis)
+			}
+		}
+	}
+
+	fun stopAutoScroll() {
+		armed.autoScroll?.cancel()
+		armed.autoScroll = null
+	}
+
 	val dragged = dragging
 	val lineBeforeIndex = dragged?.let(::lineBefore)
 	val lineAtEnd = dragged != null && lineBeforeIndex == null
 
-	Column(Modifier.fillMaxWidth()) {
-		actions.forEachIndexed { index, action ->
+	Column(
+		Modifier
+			.fillMaxWidth()
+			.onGloballyPositioned { editorTop = it.positionInRoot().y }
+			.pointerInput(slop) {
+				awaitEachGesture {
+					val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+					var started = false
+					var released = false
+					while (true) {
+						val event = awaitPointerEvent(PointerEventPass.Initial)
+						val change = event.changes.firstOrNull { it.id == down.id } ?: continue
+						if (!change.pressed) {
+							released = change.changedToUp()
+							break
+						}
+						val action = armed.action
+						val moved = abs(change.position.y - down.position.y) > slop
+						val heldLongEnough = change.uptimeMillis - down.uptimeMillis >= longPressTimeout
+						if (!started && action != null && moved && (armed.immediate || heldLongEnough)) {
+							startDrag(action, armed.y)
+							startAutoScroll()
+						}
+						if (!started && dragging != null) started = true
+						if (started) {
+							change.consume()
+							fingerY = editorTop + change.position.y
+						}
+					}
+					stopAutoScroll()
+					if (started) {
+						if (released) endDrag() else dragging = null
+					}
+					armed.action = null
+				}
+			},
+	) {
+		currentActions.forEachIndexed { index, action ->
 			if (lineBeforeIndex == index) InsertionLine()
 			key(tagOf(action)) {
 				ActionSettingRow(
@@ -172,10 +265,20 @@ private fun <T> ActionOrderEditor(
 					dragged = dragging == action,
 					offset = if (dragging == action) ({ draggedOffset(action) }) else ({ 0f }),
 					onBounds = { rowBounds[index] = it },
-					onDragStart = { y -> startDrag(action, y) },
-					onDrag = { dy -> fingerY += dy },
-					onDragEnd = ::endDrag,
-					onDragCancel = { dragging = null },
+					onRowPress = { y ->
+						if (dragging == null) {
+							armed.action = action
+							armed.y = y
+							armed.immediate = false
+						}
+					},
+					onDragArm = { y ->
+						if (dragging == null) {
+							armed.action = action
+							armed.y = y
+							armed.immediate = true
+						}
+					},
 				)
 			}
 		}
@@ -183,6 +286,14 @@ private fun <T> ActionOrderEditor(
 		Divider(R.color.colorDivider)
 	}
 }
+
+/** The pressed icon owns no rendering, so recomposition cannot reset its pending gesture. */
+private class ArmedSettingDrag<T>(
+	var action: T? = null,
+	var y: Float = 0f,
+	var autoScroll: Job? = null,
+	var immediate: Boolean = false,
+)
 
 /** The strips that show one action, which the row names at its end. */
 @Composable
@@ -210,17 +321,13 @@ private fun ActionSettingRow(
 	dragged: Boolean,
 	offset: () -> Float,
 	onBounds: (Rect) -> Unit,
-	onDragStart: (Float) -> Unit,
-	onDrag: (Float) -> Unit,
-	onDragEnd: () -> Unit,
-	onDragCancel: () -> Unit,
+	onRowPress: (Float) -> Unit,
+	onDragArm: (Float) -> Unit,
 	placement: String,
 ) {
-	// the row keeps its gesture handler across reorders, so the callbacks read current state
-	val currentStart by rememberUpdatedState(onDragStart)
-	val currentDrag by rememberUpdatedState(onDrag)
-	val currentEnd by rememberUpdatedState(onDragEnd)
-	val currentCancel by rememberUpdatedState(onDragCancel)
+	// the row keeps its gesture handler across reorders, so the callback reads current state
+	val currentArm by rememberUpdatedState(onDragArm)
+	val currentRowPress by rememberUpdatedState(onRowPress)
 	Row(
 		Modifier
 			.fillMaxWidth()
@@ -236,15 +343,10 @@ private fun ActionSettingRow(
 			.background(if (dragged) colorResource(R.color.colorPrimaryBg) else Color.Transparent)
 			.background(tint)
 			.pointerInput(tag) {
-				detectDragGesturesAfterLongPress(
-					onDragStart = { position -> currentStart(position.y) },
-					onDrag = { change, amount ->
-						change.consume()
-						currentDrag(amount.y)
-					},
-					onDragEnd = { currentEnd() },
-					onDragCancel = { currentCancel() },
-				)
+				awaitEachGesture {
+					val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+					currentRowPress(down.position.y)
+				}
 			}
 			.padding(horizontal = 5.dp, vertical = 2.dp),
 		verticalAlignment = Alignment.CenterVertically,
@@ -254,7 +356,16 @@ private fun ActionSettingRow(
 			contentDescription = null,
 			// the icon follows the row text, so no accent makes it faint
 			colorFilter = ColorFilter.tint(DefaultTextColor),
-			modifier = Modifier.size(IconSize),
+			modifier = Modifier
+				.size(IconSize)
+				.testTag("reorder_icon_$tag")
+				.pointerInput(tag) {
+					awaitEachGesture {
+						val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+						down.consume()
+						currentArm(down.position.y)
+					}
+				},
 		)
 		Column(
 			Modifier

@@ -1,0 +1,173 @@
+package cz.litoj.schlmgr.e2e.ui.screen
+
+import android.os.Looper
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import cz.litoj.schlmgr.app.Settings
+import cz.litoj.schlmgr.ui.screen.settings.SelectionBarEditor
+import cz.litoj.schlmgr.ui.screen.settings.TopBarEditor
+import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
+import cz.litoj.schlmgr.ui.viewmodel.ExplorerAction
+import cz.litoj.schlmgr.ui.viewmodel.SelectionAction
+import cz.litoj.schlmgr.ui.viewmodel.SettingsViewModel
+import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.Duration
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ActionOrderEditorTest {
+
+	@get:Rule
+	val rule = createComposeRule()
+
+	private lateinit var settings: Settings
+	private lateinit var model: SettingsViewModel
+
+	@Before
+	fun setUp() {
+		settings = Settings(RuntimeEnvironment.getApplication())
+		settings.remove("top_actions")
+		settings.remove("selection_actions")
+		model = SettingsViewModel(settings)
+	}
+
+	@After
+	fun tearDown() {
+		settings.remove("top_actions")
+		settings.remove("selection_actions")
+	}
+
+	private fun iconCenter(tag: String): Offset {
+		val node = rule.onNodeWithTag("reorder_icon_action_$tag", useUnmergedTree = true)
+			.fetchSemanticsNode()
+		return Offset(
+			node.positionInRoot.x + node.size.width / 2f,
+			node.positionInRoot.y + node.size.height / 2f,
+		)
+	}
+
+	private fun settle() {
+		rule.mainClock.advanceTimeBy(1000)
+		Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1000))
+		rule.waitForIdle()
+	}
+
+	private fun dragIcon(from: String, to: String) {
+		rule.onNodeWithTag("reorder_icon_action_$from", useUnmergedTree = true).performScrollTo()
+		rule.waitForIdle()
+		val start = iconCenter(from)
+		val target = iconCenter(to)
+		val root = rule.onRoot().getBoundsInRoot()
+		val viewportTop = with(rule.density) { root.top.toPx() }
+		val viewportBottom = with(rule.density) { root.bottom.toPx() }
+		val offscreen = target.y < viewportTop || target.y > viewportBottom
+		rule.mainClock.autoAdvance = false
+		if (offscreen) {
+			val edge = if (target.y < start.y) viewportTop + 12f else viewportBottom - 12f
+			rule.onRoot().performTouchInput {
+				down(start)
+				moveTo(Offset(start.x, edge))
+			}
+			settle()
+			val landed = iconCenter(to)
+			val end = Offset(landed.x, landed.y + if (landed.y < start.y) 0f else 12f)
+			rule.onRoot().performTouchInput { moveTo(end) }
+			rule.waitForIdle()
+			rule.onRoot().performTouchInput { up() }
+		} else {
+			val step = if (target.y < start.y) -100f else 100f
+			val end = Offset(target.x, target.y + if (target.y < start.y) 0f else 12f)
+			rule.onRoot().performTouchInput {
+				down(start)
+				moveTo(Offset(start.x, start.y + step))
+				moveTo(end)
+			}
+			rule.waitForIdle()
+			rule.onRoot().performTouchInput { up() }
+		}
+		rule.waitForIdle()
+		rule.mainClock.autoAdvance = true
+	}
+
+	@Test
+	fun `icon drags move top actions to every exact slot`() {
+		rule.setContent {
+			val scroll = rememberScrollState()
+			Column(Modifier.verticalScroll(scroll)) {
+				TopBarEditor(model.state, scroll)
+			}
+		}
+		rule.waitForIdle()
+		val selectAll = ExplorerAction.SELECT_ALL
+		val sort = ExplorerAction.SORT
+		val filter = ExplorerAction.FILTER
+
+		dragIcon("SORT", "SELECT_ALL")
+		assertEquals(listOf(sort, selectAll, filter), model.state.topOrder)
+
+		dragIcon("FILTER", "SORT")
+		assertEquals(listOf(filter, sort, selectAll), model.state.topOrder)
+
+		dragIcon("SELECT_ALL", "SORT")
+		assertEquals(listOf(filter, selectAll, sort), model.state.topOrder)
+
+		dragIcon("SORT", "FILTER")
+		assertEquals(listOf(sort, filter, selectAll), model.state.topOrder)
+		assertEquals(model.state.topOrder, TopActionConfig.load(settings).order)
+	}
+
+	@Test
+	fun `icon drags move selection actions without confusing later row identities`() {
+		rule.setContent {
+			val scroll = rememberScrollState()
+			Column(Modifier.verticalScroll(scroll)) {
+				SelectionBarEditor(model.state, scroll)
+			}
+		}
+		rule.waitForIdle()
+		val test = SelectionAction.TEST
+		val cut = SelectionAction.CUT
+		val add = SelectionAction.ADD_TO_TEST
+		val goto = SelectionAction.GOTO
+		val edit = SelectionAction.EDIT
+		val delete = SelectionAction.DELETE
+		val reference = SelectionAction.REFERENCE
+		val flip = SelectionAction.FLIP
+		val export = SelectionAction.EXPORT
+
+		dragIcon("ADD_TO_TEST", "TEST")
+		assertEquals(listOf(add, test, cut, goto, edit, delete, reference, flip, export), model.state.selectionOrder)
+
+		dragIcon("EXPORT", "ADD_TO_TEST")
+		assertEquals(listOf(export, add, test, cut, goto, edit, delete, reference, flip), model.state.selectionOrder)
+
+		dragIcon("FLIP", "ADD_TO_TEST")
+		assertEquals(listOf(export, flip, add, test, cut, goto, edit, delete, reference), model.state.selectionOrder)
+
+		dragIcon("REFERENCE", "ADD_TO_TEST")
+		assertEquals(listOf(export, flip, reference, add, test, cut, goto, edit, delete), model.state.selectionOrder)
+
+		dragIcon("EXPORT", "DELETE")
+		assertEquals(listOf(flip, reference, add, test, cut, goto, edit, delete, export), model.state.selectionOrder)
+		assertEquals(model.state.selectionOrder, ActionConfig.load(settings).order)
+	}
+}
