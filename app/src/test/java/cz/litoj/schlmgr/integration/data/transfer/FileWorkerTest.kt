@@ -602,7 +602,8 @@ class FileWorkerTest {
 		).start().join()
 
 		val sent = message.await() as UiMessage.SendFile
-		assertEquals("Kapitel.txt", sent.uri.lastPathSegment)
+		assertTrue(sent.uri.lastPathSegment!!.startsWith("Kapitel"))
+		assertTrue(sent.uri.lastPathSegment!!.endsWith(".txt"))
 		assertEquals("text/plain", sent.mime)
 		assertTrue(started)
 

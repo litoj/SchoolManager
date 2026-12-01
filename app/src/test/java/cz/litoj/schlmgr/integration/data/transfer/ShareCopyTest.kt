@@ -4,8 +4,10 @@ import android.net.Uri
 import cz.litoj.schlmgr.app.GlobalDependencies
 import cz.litoj.schlmgr.data.transfer.FileGateway
 import java.io.File
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -16,7 +18,7 @@ import org.robolectric.annotation.Config
 
 /**
  * - the shared copy is the only folder another app ever sees.
- * - it holds one file, the one the last share handed over.
+ * - each share keeps its own file, so a later share cannot replace it.
  * - the tests watch the file behind a false door, see [ShareProviderTest].
  */
 @RunWith(RobolectricTestRunner::class)
@@ -40,47 +42,51 @@ class ShareCopyTest {
 		FileGateway.shareUri = realDoor
 	}
 
-	private fun copiedText(): String {
-		val files = shared.listFiles()!!
-		assertEquals("the folder holds the one shared copy", 1, files.size)
-		return files.single().readText()
-	}
+	private fun copiedText(uri: Uri) = File(uri.path!!).readText()
 
 	@Test
 	fun `the door receives the copy inside the shared folder`() {
 		val uri = FileGateway.shareCopy(ctx, "Kapitel.txt", "w1;t1\n")
 
-		assertEquals(Uri.fromFile(File(shared, "Kapitel.txt")), uri)
+		assertEquals(shared, File(uri.path!!).parentFile)
+		assertTrue(uri.lastPathSegment!!.startsWith("Kapitel"))
 	}
 
 	@Test
 	fun `the copy carries the exported text`() {
-		FileGateway.shareCopy(ctx, "Kapitel.txt", "w1;t1\n")
+		val uri = FileGateway.shareCopy(ctx, "Kapitel.txt", "w1;t1\n")
 
-		assertEquals("w1;t1\n", copiedText())
+		assertEquals("w1;t1\n", copiedText(uri))
 	}
 
 	@Test
-	fun `an older copy leaves before the new one arrives`() {
-		FileGateway.shareCopy(ctx, "Old.txt", "old\n")
+	fun `concurrent same-named shares keep their own content`() {
+		val first = AtomicReference<Uri>()
+		val second = AtomicReference<Uri>()
+		val left = Thread { first.set(FileGateway.shareCopy(ctx, "Same.txt", "first\n")) }
+		val right = Thread { second.set(FileGateway.shareCopy(ctx, "Same.txt", "second\n")) }
+		left.start()
+		right.start()
+		left.join()
+		right.join()
 
-		FileGateway.shareCopy(ctx, "New.txt", "new\n")
-
-		assertEquals("new\n", copiedText())
+		assertNotEquals(first.get(), second.get())
+		assertEquals("first\n", copiedText(first.get()))
+		assertEquals("second\n", copiedText(second.get()))
 	}
 
 	@Test
 	fun `a name of path characters lands as one file of its own`() {
-		FileGateway.shareCopy(ctx, "a/b\\c:d.txt", "text\n")
+		val uri = FileGateway.shareCopy(ctx, "a/b\\c:d.txt", "text\n")
 
-		assertEquals("text\n", copiedText())
-		assertTrue("the name keeps no path character", '_' in shared.list()!!.single())
+		assertEquals("text\n", copiedText(uri))
+		assertTrue("the name keeps no path character", '_' in File(uri.path!!).name)
 	}
 
 	@Test
 	fun `an endless name is cut to a file name`() {
-		FileGateway.shareCopy(ctx, "n".repeat(400) + ".txt", "text\n")
+		val uri = FileGateway.shareCopy(ctx, "n".repeat(400) + ".txt", "text\n")
 
-		assertTrue("the name stays short", shared.list()!!.single().length < 100)
+		assertTrue("the name stays short", File(uri.path!!).name.length < 100)
 	}
 }

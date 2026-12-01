@@ -119,14 +119,17 @@ object FileGateway {
 	}
 
 	/**
-	 * The cache copy a share hands over, the older copies gone first.
-	 * - the receiving app stores a name it recognises, and the folder stays one file deep.
+	 * Every share owns its cache copy, so a later export cannot replace an earlier URI.
+	 * - the receiving app recognizes the item name and suffix, and the folder stays one file deep.
 	 */
 	fun shareCopy(ctx: Context, name: String, text: String): Uri {
 		val dir = File(ctx.cacheDir, SHARE_DIR)
 		dir.mkdirs()
-		dir.listFiles()?.forEach { it.delete() }
-		val file = File(dir, shareFileName(name))
+		val safe = shareFileName(name)
+		val dot = safe.lastIndexOf('.')
+		val stem = (if (dot > 0) safe.take(dot) else safe).ifBlank { "export" }.padEnd(3, '_')
+		val suffix = if (dot > 0) safe.substring(dot) else ""
+		val file = File.createTempFile("$stem-", suffix, dir)
 		file.writeText(text)
 		return shareUri(ctx, file)
 	}
@@ -154,5 +157,5 @@ object FileGateway {
 
 private const val SHARE_DIR = "shared"
 private const val PROVIDER_SUFFIX = ".fileprovider"
-private const val MAX_NAME_CHARS = 80
+private const val MAX_NAME_CHARS = 60
 private val ILLEGAL_IN_NAME = charArrayOf('/', '\\', ':', '*', '?', '"', '<', '>', '|')
