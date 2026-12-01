@@ -54,6 +54,7 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - `RowView` is what a row renders, `ItemRow` for the live list and `StaticRow` for a sample.
 - The list reports a row by its index, like the drag and select gestures already do.
 - Back cancels the selection, goes up one level, cancels the armed move, then asks for a second exit press.
+- The open drawer hides background semantics and focuses its semantic panel.
 - The drawer press runs the same ladder in one go, an armed paste rides along.
 - The picker leaves on one back press.
 - A container load re-anchors at the top, except an import target or a Go-to hit.
@@ -194,7 +195,9 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - Go-to is search-only, opens the hit's parent and pulses the landed row once.
 - Live results keep their state across settings changes, which take effect on a new run.
 - Edits never rematch an active query, and the join rule of Editing updates its hits too.
-- History restores a search's rows and scroll, while a new query starts at the top.
+- History restores each suspended search's rows, query, filters, scope and scroll, while a new query starts at the top.
+- A Go-to read is valid only while its originating search session is still active.
+- A drawer root reset drops the query and every suspended search.
 - Search rows update through the shared list path, with history state captured only on leaving.
 - A search hit shows only the container trail below the search start.
 - The diacritics toggle folds plain names and queries, while regex patterns stay as written.
@@ -216,7 +219,7 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A flip moves no counters, every row keeps its own through the role change.
 - A flipped chapter often reads lower, since a translation holds less history than its word.
 - A word tap flips one row.
-- A second tap within the window flips the shown list to that state.
+- A second complete tap within the window flips the shown list to that state, while a swipe or long press forms no pair.
 - The first tap picks the word under the finger and is always a word.
 - A double tap on empty space below the rows flips all.
 - Nothing is remembered between taps.
@@ -265,9 +268,14 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - The caret of the editor is the text colour of the theme, the mark of the line reads on both palettes.
 - The editor keeps its save at the right edge of the row, where every popup of the app waits for the action.
 - Save writes the same document through the write grant of the pick and imports it again.
+- Repair writes run on IO and retry only after the document write succeeds, while every JSON import exit releases its grant.
+- JSON references carry the target kind, and a legacy ambiguous path fails rather than linking the wrong row.
+- Container names and descriptions are trimmed before merging and reference lookup.
+- HJSON detection skips leading comments and whitespace before choosing the parser.
 - A document refusing the write keeps the editor, its note and the typed text.
 - A tap aside closes an untouched file only, a typed fix is never thrown away.
 - Unclosed chapters, stray description closings and unfinished escapes fail instead of importing silently.
+- Source choices expose their full paths through horizontal scrolling.
 - The source block of a failure no editor can open uses a monospace block on a contrasting surface.
 - A `↓` aligns through measured glyph bounds with the exact symbol or missing-character insertion point.
 - Long source lines keep their alignment through horizontal scrolling.
@@ -296,7 +304,8 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - The switch writes the word file when it omits history, the JSON file when it keeps it.
 - Its caption names the file that lands and what it leaves out.
 - The sheet opens on the format of the last export.
-- Share writes a cache copy, which the manifest file provider hands to the system sheet at once.
+- Share writes a unique cache copy for each export, which the manifest file provider hands to the system sheet at once.
+- An earlier share URI keeps its own bytes while a later export publishes.
 - The saved file's snackbar still offers Share.
 
 ### Test
@@ -322,6 +331,8 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A synonym passes only when every shown translation names its answer.
 - The answer hint names the asked side.
 - The countdown pauses while the app is away.
+- One process-wide run covers preparation, answering and grading, while one activity host brings it back to the front.
+- Grading waits for a living host, so rotation neither starts another run nor grades twice.
 - Back confirms before ending an ungraded run, and a run-out time reports itself.
 - The red button aborts and drops the answers, only Done grades them.
 - Requiring all variants accepts any valid answers that cover every side once, with the widest independent part setting the field count.
@@ -351,7 +362,9 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A field row focuses its field from the label.
 - Ignored answer fields move focus to the next field on Enter.
 - The settings list ends with a margin, so its last row clears the screen edge.
-- Switch and choice rows act on any tap.
+- Preference revisions refresh action orders in retained explorer compositions, including after Settings returns.
+- Action editors offer move-earlier and move-later semantics beside pointer reordering.
+- A scroll claimed before the long press cannot arm an action drag.
 
 ### Dialogs and creators
 
@@ -384,6 +397,7 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - The Go-to glyph sits on the center of its 24dp viewport.
 - Custom visuals derive from their surroundings.
 - Disabled icons only tint, with no separate disabled variants.
+- The New palette opens through a semantic click and mirrors primary and secondary choices in RTL from a fixed top-left origin.
 - The New palette wears that grey wash solid, so the list never mixes into it.
 - The success band's peak alpha comes from the settings slider, 50 % by default.
 - Its red-to-yellow side adds a tenth of that peak per failure once a row has three tests, capped at full alpha.
