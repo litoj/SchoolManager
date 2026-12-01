@@ -23,6 +23,8 @@ internal class SubjectsNavigation(
 	interface Host : SubjectsHost {
 		fun selectionCount(): Int
 
+		fun searchGeneration(): Int
+
 		val pasteArmed: Boolean
 
 		fun openChain(path: MutableList<DbItem>, pulseItemId: Int?)
@@ -39,6 +41,7 @@ internal class SubjectsNavigation(
 		// snapshot on main, as are the chain and the search position
 		val originPath = history.path.toList()
 		val origin = originPath.lastOrNull()
+		val generation = host.searchGeneration()
 		scope.launch(io) {
 			val graphs = checkNotNull(graphs)
 			val paths = graphs.parentIds(row.item.id).map { graphs.pathTo(it) }
@@ -46,6 +49,7 @@ internal class SubjectsNavigation(
 			host.postToUi {
 				// own navigation wins.
 				if (history.path.lastOrNull() !== origin) return@postToUi
+				if (!host.searching || generation != host.searchGeneration()) return@postToUi
 				if (paths.size == 1) navigateToSource(paths[0], row.item.id)
 				else host.emitRequest(Request.PickSource(paths, originPath, row.item.id))
 			}

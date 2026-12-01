@@ -1648,6 +1648,21 @@ class MainExplorerViewModelTest {
 	}
 
 	@Test
+	fun `going to root clears a suspended search query`() {
+		seed()
+		val model = vmIn("A")
+		model.openSearchField()
+		model.onQuerySubmit("c1")
+
+		model.onItemClick(model.items().single())
+		model.goToRoot()
+
+		assertEquals("", model.query.value)
+		assertEquals(listOf("A", "B"), model.items().map { it.item.name })
+		assertEquals(emptyList<String>(), model.state.value.breadcrumbs)
+	}
+
+	@Test
 	fun `go to location lands on the selected hit and pulses it once`() {
 		val (aId, _) = seed()
 		val c1 = ItemRepository.children(aId).single()

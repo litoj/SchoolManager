@@ -327,6 +327,11 @@ abstract class ExplorerViewModel<R>(
 	/** The nav back out of a search: it ends and returns to the plain container view. */
 	fun cancelSearch() = searchFlow.cancel()
 
+	internal fun searchGeneration() = searchFlow.generation()
+
+	/** The drawer root reset also forgets the searches stacked behind the current view. */
+	fun resetSearch() = searchFlow.reset()
+
 	fun onQueryChange(text: String) = searchFlow.onTextChange(text)
 
 	fun onQuerySubmit(text: String) = searchFlow.onSubmit(text)

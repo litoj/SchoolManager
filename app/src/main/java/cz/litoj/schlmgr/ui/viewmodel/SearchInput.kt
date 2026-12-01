@@ -111,4 +111,11 @@ internal class SearchInput(
 		debounceJob = null
 		runningQuery = null
 	}
+
+	/** Restores a stacked query without starting another run over its cached results. */
+	fun restore(text: String) {
+		cancelPending()
+		runningQuery = text
+		query.value = text
+	}
 }

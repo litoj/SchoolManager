@@ -75,9 +75,18 @@ internal class SearchFlow(
 
 	internal val run = SearchRun(scope, io, RunHost(), graphs)
 
-	private var lastSearchRows: List<ItemRow> = emptyList()
+	private data class SuspendedSearch(
+		val rows: List<ItemRow>,
+		val anchor: ScrollAnchor,
+		val info: InfoBar?,
+		val query: String,
+		val criteria: List<Criterion>,
+		val selection: Set<Int>,
+	)
 
-	private var lastSearchAnchor: ScrollAnchor? = null
+	private val suspendedSearches = ArrayDeque<SuspendedSearch>()
+
+	private var generation = 0
 
 	private var criteria: List<Criterion> = emptyList()
 
@@ -88,6 +97,8 @@ internal class SearchFlow(
 	private var selection: Set<Int> = emptySet()
 
 	var lastSearchInfo: InfoBar? = null
+
+	fun generation(): Int = generation
 
 	fun openField() = searchInput.open()
 
@@ -101,14 +112,15 @@ internal class SearchFlow(
 	 * The walk streams in batches, and a superseded run never publishes.
 	 */
 	fun submitSearch(query: SearchQuery) {
+		generation++
 		// the marks own the scope, and the list loses them with its next content
 		val marked = host.markedRows()
-		if (marked.isNotEmpty()) selection = marked
 		host.clearSelection()
 		val path = mutableListOf<DbItem>()
 		path.addAll(history.path)
 		// a re-run on the same hop must not stack another search entry
 		val alreadySearching = history.onSearchHop()
+		if (!alreadySearching || marked.isNotEmpty()) selection = marked
 		run.abort()
 		// the search reads the toggle per run, so a settings change applies to the next one
 		val eng = SearchEngine(query, settings?.getBool("searchNoDiacritics", false) ?: false)
@@ -180,10 +192,9 @@ internal class SearchFlow(
 	 * - criteria survive, so a later search can reuse them in another directory.
 	 */
 	internal fun leaveSearchFlow(reload: Boolean = true) {
+		generation++
 		searchInput.cancelPending()
 		run.abort()
-		lastSearchRows = emptyList()
-		lastSearchAnchor = null
 		selection = emptySet()
 		history.removeSearchHops()
 		if (reload) host.setContent(history.path.lastOrNull())
@@ -196,10 +207,13 @@ internal class SearchFlow(
 	}
 
 	fun suspendSearch() {
+		generation++
 		searchInput.cancelPending()
 		run.abort()
-		lastSearchRows = ArrayList(host.models)
-		lastSearchAnchor = host.scrollAnchor()
+		suspendedSearches.addLast(SuspendedSearch(
+			ArrayList(host.models), host.scrollAnchor(), lastSearchInfo,
+			searchInput.query.value, criteria, selection,
+		))
 		host.setSearchUi(SearchUi.OFF)
 	}
 
@@ -208,13 +222,17 @@ internal class SearchFlow(
 	 * @return true when restored, since the caller then skips the browse load
 	 */
 	fun restoreSearch(): Boolean {
-		// the mode decides, not the variant.
-		val anchor = lastSearchAnchor ?: return false
 		if (host.searchUi() == SearchUi.RESULTS || !history.onSearchHop()) return false
+		val restored = suspendedSearches.removeLastOrNull() ?: return false
+		generation++
+		criteria = restored.criteria
+		selection = restored.selection
+		searchInput.restore(restored.query)
+		lastSearchInfo = restored.info
 		// a pending browse read must not land over the search strip.
 		host.cancelPendingInfoRead()
-		host.discardSelection(lastSearchRows)
-		host.load(lastSearchRows, isSearch = true, isPicker = host.pickerMode(), anchor = anchor)
+		host.discardSelection(restored.rows)
+		host.load(restored.rows, isSearch = true, isPicker = host.pickerMode(), anchor = restored.anchor)
 		host.setSearchUi(SearchUi.RESULTS)
 		host.publishSearchInfoCollapsed(lastSearchInfo)
 		return true
@@ -272,6 +290,12 @@ internal class SearchFlow(
 
 	/** The keyboard drop, where the query decides whether the field stays. */
 	fun dismissField() = searchInput.dismiss()
+
+	/** A root reset drops every suspended search, not just the visible one. */
+	fun reset() {
+		cancel()
+		suspendedSearches.clear()
+	}
 
 	/** The nav back out of the search: the results leave and the query resets. */
 	fun cancel() {

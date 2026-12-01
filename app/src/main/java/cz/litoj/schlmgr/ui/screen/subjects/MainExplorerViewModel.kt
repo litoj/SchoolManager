@@ -274,7 +274,7 @@ class MainExplorerViewModel(
 	 */
 	fun goToRoot() {
 		clearSelection()
-		if (searching) endSearch()
+		resetSearch()
 		history.reset()
 		setContent(null)
 		onChange()
@@ -311,6 +311,7 @@ class MainExplorerViewModel(
 
 	private inner class NavigationHost : SubjectsNavigation.Host, SubjectsHost by shared {
 		override fun selectionCount() = this@MainExplorerViewModel.selectionCount()
+		override fun searchGeneration() = this@MainExplorerViewModel.searchGeneration()
 		override val pasteArmed get() = this@MainExplorerViewModel.pasteArmed
 		override fun openChain(path: MutableList<DbItem>, pulseItemId: Int?) =
 			this@MainExplorerViewModel.openChain(path, pulseItemId)
