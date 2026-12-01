@@ -191,6 +191,8 @@ private fun <T> ActionOrderEditor(
 	}
 
 	fun startDrag(action: T, yInRow: Float) {
+		armed.readyJob?.cancel()
+		armed.readyJob = null
 		val index = currentActions.indexOf(action)
 		dragging = action
 		grabOffset = yInRow
@@ -216,6 +218,16 @@ private fun <T> ActionOrderEditor(
 		armed.autoScroll = null
 	}
 
+	fun armLongPress() {
+		armed.readyJob?.cancel()
+		armed.readyJob = scope.launch {
+			delay(longPressTimeout)
+			val action = armed.action ?: return@launch
+			if (armed.scrollOwned) return@launch
+			startDrag(action, armed.y)
+		}
+	}
+
 	val dragged = dragging
 	val lineBeforeIndex = dragged?.let(::lineBefore)
 	val lineAtEnd = dragged != null && lineBeforeIndex == null
@@ -229,11 +241,12 @@ private fun <T> ActionOrderEditor(
 					val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
 					var started = false
 					var released = false
-					var scrollOwned = false
+					armed.scrollOwned = false
+					try {
 					while (true) {
 						val event = awaitPointerEvent(PointerEventPass.Initial)
-						val change = event.changes.firstOrNull { it.id == down.id } ?: continue
-						if (scrollOwned) {
+						val change = event.changes.firstOrNull { it.id == down.id } ?: break
+						if (armed.scrollOwned) {
 							if (!change.pressed) break
 							continue
 						}
@@ -244,25 +257,35 @@ private fun <T> ActionOrderEditor(
 						val action = armed.action
 						val moved = abs(change.position.y - down.position.y) > slop
 						val heldLongEnough = change.uptimeMillis - down.uptimeMillis >= longPressTimeout
-						if (!started && action != null && moved && (armed.immediate || heldLongEnough)) {
+						if (!started && dragging == null && action != null && moved && (armed.immediate || heldLongEnough)) {
 							startDrag(action, armed.y)
 							startAutoScroll()
 						}
-						if (!started && dragging != null) started = true
+						if (!started && dragging != null) {
+							started = true
+							startAutoScroll()
+						}
 						if (started) {
 							change.consume()
 							fingerY = editorTop + change.position.y
 						} else {
 							val finalEvent = awaitPointerEvent(PointerEventPass.Final)
 							// a scroll claimed by an earlier move still owns the gesture after its edge
-							scrollOwned = finalEvent.changes.firstOrNull { it.id == down.id }?.isConsumed == true
+							armed.scrollOwned = finalEvent.changes.firstOrNull { it.id == down.id }?.isConsumed == true
+							if (armed.scrollOwned) {
+								armed.readyJob?.cancel()
+								stopAutoScroll()
+								dragging = null
+							}
 						}
 					}
-					stopAutoScroll()
-					if (started) {
+					} finally {
+						stopAutoScroll()
+						armed.readyJob?.cancel()
+						armed.readyJob = null
 						if (released) endDrag() else dragging = null
+						armed.action = null
 					}
-					armed.action = null
 				}
 			},
 	) {
@@ -284,6 +307,7 @@ private fun <T> ActionOrderEditor(
 							armed.action = action
 							armed.y = y
 							armed.immediate = false
+							armLongPress()
 						}
 					},
 					onDragArm = { y ->
@@ -307,7 +331,9 @@ private class ArmedSettingDrag<T>(
 	var action: T? = null,
 	var y: Float = 0f,
 	var autoScroll: Job? = null,
+	var readyJob: Job? = null,
 	var immediate: Boolean = false,
+	var scrollOwned: Boolean = false,
 )
 
 /** The strips that show one action, which the row names at its end. */
@@ -357,10 +383,9 @@ private fun ActionSettingRow(
 			// the dragged row draws over every sibling and rides the finger
 			.zIndex(if (dragged) 1f else 0f)
 			.graphicsLayer {
+				alpha = if (dragged) 0.55f else 1f
 				translationY = offset()
 			}
-			// the dragged row hides the rows it passes, the slot tint sits over that
-			.background(if (dragged) colorResource(R.color.colorPrimaryBg) else Color.Transparent)
 			.background(tint)
 			.pointerInput(tag) {
 				awaitEachGesture {
@@ -428,6 +453,7 @@ private fun InsertionLine() {
 		Modifier
 			.fillMaxWidth()
 			.padding(horizontal = 8.dp)
+			.testTag("insertion_separator")
 			.background(colorResource(R.color.colorPrimaryHeader))
 			.height(2.dp),
 	)

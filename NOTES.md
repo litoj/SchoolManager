@@ -106,6 +106,9 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - Move applies only to a browse list.
 - The settings editor orders both action families and names their destination strips at the current width.
 - Action rows arm reorder from an icon or a row long press, with edge auto-scroll for offscreen targets.
+- The row-hold threshold fires one haptic and immediately shows the dragged row and its insertion separator, with auto-scroll starting only after movement.
+- The dragged row uses 55% opacity while hovering, so neighboring rows remain visible.
+- A scroll claimed before the threshold cannot arm the drag or fire its feedback.
 - The static top actions follow `top_actions`, whose icons and More rows sit after pinned Search.
 - Top actions estimate capacity at 1.2 per slot, while titles and search keep 96 dp of intrinsic minimum space.
 - One pinned top-bar slot switches from Search to Filter while the field is open.
@@ -364,7 +367,6 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - The settings list ends with a margin, so its last row clears the screen edge.
 - Preference revisions refresh action orders in retained explorer compositions, including after Settings returns.
 - Action editors offer move-earlier and move-later semantics beside pointer reordering.
-- A scroll claimed before the long press cannot arm an action drag.
 
 ### Dialogs and creators
 

@@ -1,6 +1,10 @@
 package cz.litoj.schlmgr.e2e.ui.screen
 
 import android.os.Looper
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -27,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +45,13 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ActionOrderEditorTest {
+
+	private class RecordingHaptics : HapticFeedback {
+		val calls = mutableListOf<HapticFeedbackType>()
+		override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+			calls += hapticFeedbackType
+		}
+	}
 
 	@get:Rule
 	val rule = createComposeRule()
@@ -121,11 +133,14 @@ class ActionOrderEditorTest {
 
 	@Test
 	fun `a scroll that reaches its edge never arms an action drag`() {
+		val haptics = RecordingHaptics()
 		lateinit var scroll: ScrollState
 		rule.setContent {
-			scroll = rememberScrollState()
-			Column(Modifier.height(250.dp).verticalScroll(scroll)) {
-				SelectionBarEditor(model.state, scroll)
+			CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+				scroll = rememberScrollState()
+				Column(Modifier.height(250.dp).verticalScroll(scroll)) {
+					SelectionBarEditor(model.state, scroll)
+				}
 			}
 		}
 		runBlocking { scroll.scrollTo(150) }
@@ -144,6 +159,37 @@ class ActionOrderEditorTest {
 		rule.mainClock.autoAdvance = true
 
 		assertEquals(before, model.state.selectionOrder)
+		assertTrue("no drag feedback fires for a scroll", haptics.calls.isEmpty())
+		rule.onNodeWithTag("insertion_separator").assertDoesNotExist()
+	}
+
+	@Test
+	fun `a held row signals drag entry without moving`() {
+		val haptics = RecordingHaptics()
+		rule.setContent {
+			CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+				TopBarEditor(model.state)
+			}
+		}
+		val start = rowCenter("action_SORT")
+		rule.mainClock.autoAdvance = false
+		rule.onRoot().performTouchInput {
+			down(start)
+			advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+		}
+		settle()
+
+		assertEquals(listOf(HapticFeedbackType.LongPress), haptics.calls)
+		rule.onNodeWithTag("insertion_separator").assertExists()
+		val target = rowCenter("action_FILTER")
+		rule.onRoot().performTouchInput { moveTo(Offset(target.x, target.y + 200f)) }
+		settle()
+		rule.onRoot().performTouchInput { up() }
+		settle()
+		assertEquals(listOf(ExplorerAction.SELECT_ALL, ExplorerAction.FILTER, ExplorerAction.SORT),
+			model.state.topOrder)
+		assertEquals(listOf(HapticFeedbackType.LongPress), haptics.calls)
+		rule.onNodeWithTag("insertion_separator").assertDoesNotExist()
 	}
 
 	@Test
