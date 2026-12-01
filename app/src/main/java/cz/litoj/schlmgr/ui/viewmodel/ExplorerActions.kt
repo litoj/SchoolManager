@@ -37,9 +37,11 @@ enum class ExplorerAction(
 	FILTER_TYPE(27, filterTag = SearchTag.TYPE),
 	FILTER_RATE(28, filterTag = SearchTag.RATE),
 	FILTER_TESTED(29, filterTag = SearchTag.TESTED),
-	SELECT_ALL(30, R.string.select_all, R.drawable.ic_check_all),
+	SELECT_ALL(30, R.string.select_all, R.drawable.ic_check_all, R.string.setts_act_select_all),
 	SORT_RANDOM(31, R.string.sort_random),
 	ADD_TO_TEST(32, R.string.action_add_to_test, R.drawable.ic_test, R.string.setts_act_add_to_test),
+	SORT(33, R.string.sort, R.drawable.ic_sort_black, R.string.setts_act_sort),
+	FILTER(34, R.string.filter_tag, R.drawable.ic_filter, R.string.setts_act_filter),
 	;
 
 	companion object {

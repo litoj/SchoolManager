@@ -2,6 +2,7 @@ package cz.litoj.schlmgr.e2e.ui.screen
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,10 +15,15 @@ import cz.litoj.schlmgr.data.ItemRepository
 import cz.litoj.schlmgr.data.db.ItemDatabase
 import cz.litoj.schlmgr.ui.screen.subjects.MainExplorerViewModel
 import cz.litoj.schlmgr.ui.screen.subjects.SubjectsScreen
+import cz.litoj.schlmgr.ui.viewmodel.ExplorerAction.FILTER
+import cz.litoj.schlmgr.ui.viewmodel.ExplorerAction.SELECT_ALL
+import cz.litoj.schlmgr.ui.viewmodel.ExplorerAction.SORT
 import cz.litoj.schlmgr.ui.viewmodel.NavigationHistory
+import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Before
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -117,5 +123,33 @@ class SubjectsTopBarModeTest {
 		rule.onNode(hasSetTextAction()).assertExists()
 		rule.onNodeWithContentDescription("Search").assertDoesNotExist()
 		rule.onAllNodesWithContentDescription("Filter by").assertCountEquals(1)
+	}
+
+	@Test
+	fun `a saved top order controls the icons while search stays pinned`() {
+		TopActionConfig.save(dependencies.settings, listOf(FILTER, SORT, SELECT_ALL))
+		val a = ItemRepository.createSubject("A", null)
+		ItemRepository.createChapter(a.id, "c1", null)
+		val model = MainExplorerViewModel(
+			NavigationHistory(), Dispatchers.Unconfined,
+			graphs = dependencies.graphQueries,
+			editor = dependencies.itemEditor,
+			itemTransferService = dependencies.itemTransfer,
+			flipper = dependencies.flipper,
+			settings = dependencies.settings,
+			userMessages = dependencies.userMessages,
+		)
+		rule.setContent { SubjectsScreen(model, dependencies.settings, dependencies.userMessages, {}, {}, {}) }
+		rule.waitForIdle()
+		rule.onNodeWithText("A").performClick()
+		rule.waitForIdle()
+
+		val searchLeft = rule.onNodeWithContentDescription("Search").getBoundsInRoot().left
+		val filterLeft = rule.onNodeWithContentDescription("Filter by").getBoundsInRoot().left
+		val sortLeft = rule.onNodeWithContentDescription("Sort by").getBoundsInRoot().left
+		val selectAllLeft = rule.onNodeWithContentDescription("Select all").getBoundsInRoot().left
+		assertTrue("Search stays before the configured actions", searchLeft < filterLeft)
+		assertTrue("the saved Filter, Sort, Select all order renders left to right",
+			filterLeft < sortLeft && sortLeft < selectAllLeft)
 	}
 }

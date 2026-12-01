@@ -6,6 +6,7 @@ import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.ExplorerMenuKind
 import cz.litoj.schlmgr.ui.viewmodel.MenuId
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction
+import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.explorerMenu
 import cz.litoj.schlmgr.ui.viewmodel.filterTagOf
 import cz.litoj.schlmgr.ui.viewmodel.menuKindFor
@@ -23,8 +24,9 @@ class ExplorerMenuTest {
 		selecting: Boolean,
 		singleSelected: Boolean = true,
 		config: ActionConfig = this.config,
+		topConfig: TopActionConfig = TopActionConfig(TopActionConfig.DEFAULT_ORDER),
 		filterActive: Boolean = false,
-	) = explorerMenu(kind, selecting, singleSelected, config, filterActive = filterActive)
+	) = explorerMenu(kind, selecting, singleSelected, config, topConfig, filterActive = filterActive)
 
 	private fun sortRows(kind: ExplorerMenuKind) = menu(kind, selecting = false)
 			.single { submenu -> submenu.children.any { it.id == MenuId.SORT_ALPHA_AZ } }
@@ -152,6 +154,15 @@ class ExplorerMenuTest {
 		for (kind in ExplorerMenuKind.entries) {
 			val lead = menu(kind, selecting = false).take(3).map { it.label }
 			assertEquals("$kind", listOf(R.string.select_all, R.string.sort, R.string.filter_tag), lead)
+		}
+	}
+
+	@Test
+	fun `a custom top order changes every menu's static lead`() {
+		val custom = TopActionConfig(TopActionConfig.DEFAULT_ORDER.reversed())
+		for (kind in ExplorerMenuKind.entries) {
+			val lead = menu(kind, selecting = false, topConfig = custom).take(3).map { it.label }
+			assertEquals("$kind", listOf(R.string.filter_tag, R.string.sort, R.string.select_all), lead)
 		}
 	}
 

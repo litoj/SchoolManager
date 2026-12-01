@@ -34,6 +34,7 @@ class SettingsState(
 	defaultReverse: Boolean = false,
 	searchDiacritics: Boolean = false,
 	selectionOrder: List<SelectionAction> = ActionConfig.DEFAULT_ORDER,
+	topOrder: List<ExplorerAction> = TopActionConfig.DEFAULT_ORDER,
 	crumbSize: CrumbSize = CrumbSize.current,
 	bandIntensity: Int = SuccessBand.DEFAULT_INTENSITY,
 ) {
@@ -73,6 +74,10 @@ class SettingsState(
 
 	/** The ordered selection actions, where the first four applicable hold the strip slots. */
 	var selectionOrder by mutableStateOf(selectionOrder)
+		private set
+
+	/** The static top actions, whose order follows the pinned search action. */
+	var topOrder by mutableStateOf(topOrder)
 		private set
 
 	fun toggleParse() {
@@ -224,6 +229,12 @@ class SettingsState(
 		ActionConfig.save(settings, selectionOrder)
 	}
 
+	/** Moves one static top action. */
+	fun moveTopAction(from: Int, to: Int) {
+		topOrder = TopActionConfig(topOrder).moved(from, to).order
+		TopActionConfig.save(settings, topOrder)
+	}
+
 	/** The row options move through the one door of ItemRow. */
 	private fun applyRowOptions() {
 		ItemRow.applyOptions(parse, defFlip, searchDefFlip,
@@ -245,6 +256,7 @@ class SettingsState(
  */
 class SettingsViewModel(private val settings: Settings) : ViewModel() {
 	private val config = ActionConfig.load(settings)
+	private val topConfig = TopActionConfig.load(settings)
 
 	val state = SettingsState(
 		settings = settings,
@@ -262,6 +274,7 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
 		defaultReverse = TestEngine.isReversed,
 		searchDiacritics = settings.getBool("searchNoDiacritics", false),
 		selectionOrder = config.order,
+		topOrder = topConfig.order,
 		bandIntensity = SuccessBand.intensity,
 	)
 }

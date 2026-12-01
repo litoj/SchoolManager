@@ -103,7 +103,8 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A label with no glyph keeps the glyph slot, so one strip never splits its labels.
 - The top More button hides while a selection runs.
 - Move applies only to a browse list.
-- The settings editor names the strips that show each action at the current width.
+- The settings editor orders both action families and names their destination strips at the current width.
+- The static top actions follow `top_actions`, whose icons and More rows sit after pinned Search.
 - Top actions estimate capacity at 1.2 per slot, while titles and search keep 96 dp of intrinsic minimum space.
 - One pinned top-bar slot switches from Search to Filter while the field is open.
 - The top arrow cancels the selection and an armed move.

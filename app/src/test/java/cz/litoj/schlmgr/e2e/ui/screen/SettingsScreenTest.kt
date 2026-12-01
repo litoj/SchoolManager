@@ -16,8 +16,10 @@ import cz.litoj.schlmgr.app.Settings
 import cz.litoj.schlmgr.app.UserMessages
 import cz.litoj.schlmgr.testing.TestEngine
 import cz.litoj.schlmgr.ui.screen.settings.SettingsScreen
+import cz.litoj.schlmgr.ui.viewmodel.ExplorerAction.FILTER
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction.DELETE
 import cz.litoj.schlmgr.ui.viewmodel.SettingsViewModel
+import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -122,6 +124,14 @@ class SettingsScreenTest {
 		drag("action_DELETE", "action_TEST")
 
 		assertEquals(DELETE, model.state.selectionOrder.first())
+	}
+
+	@Test
+	fun `a long-press drag reorders and stores the top actions`() {
+		drag("action_FILTER", "action_SELECT_ALL")
+
+		assertEquals(FILTER, model.state.topOrder.first())
+		assertEquals(FILTER, TopActionConfig.load(settings).order.first())
 	}
 
 	@Test

@@ -132,6 +132,13 @@ private fun SettingsList(state: SettingsState, modifier: Modifier = Modifier) {
 			state::toggleSearchDiacritics,
 			caption = stringResource(R.string.setts_search_diacritics_hint),
 		)
+		SectionHeader(stringResource(R.string.setts_top_bar), level = 0)
+		Text(
+			stringResource(R.string.setts_top_bar_hint),
+			Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+			style = TextStyle(fontSize = 13.sp, color = DefaultTextColor),
+		)
+		TopBarEditor(state)
 		// the selection actions are a subsection of the explorer, since they act on its list
 		SectionHeader(stringResource(R.string.setts_selection_bar), level = 0)
 		Text(

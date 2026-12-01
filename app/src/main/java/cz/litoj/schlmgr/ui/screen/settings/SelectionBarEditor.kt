@@ -45,6 +45,7 @@ import cz.litoj.schlmgr.R
 import cz.litoj.schlmgr.ui.component.ActionStripHeight
 import cz.litoj.schlmgr.ui.component.DefaultTextColor
 import cz.litoj.schlmgr.ui.component.IconSize
+import cz.litoj.schlmgr.ui.shell.TopBarSizes
 import cz.litoj.schlmgr.ui.viewmodel.ACTION_SLOT_RATIO
 import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.SettingsState
@@ -54,61 +55,8 @@ import cz.litoj.schlmgr.ui.viewmodel.description
 import cz.litoj.schlmgr.ui.viewmodel.icon
 import cz.litoj.schlmgr.ui.viewmodel.label
 
-/**
- * The editor of the selection actions.
- * - a long-press drag reorders every action, with as many entries on the strip as width allows.
- * - the placement marker names the strips that show an action, so no hidden takeover exists.
- */
 @Composable
 internal fun SelectionBarEditor(state: SettingsState) {
-	var dragging by remember { mutableStateOf<SelectionAction?>(null) }
-	var fingerY by remember { mutableFloatStateOf(0f) }
-	var grabOffset by remember { mutableFloatStateOf(0f) }
-	val rowBounds = remember { mutableMapOf<Int, Rect>() }
-	val haptic = LocalHapticFeedback.current
-	fun middleOf(index: Int): Float =
-		rowBounds[index]?.let { (it.top + it.bottom) / 2f } ?: 0f
-
-	/** The floating row sits at the finger, keeping the grabbed spot under it. */
-	fun draggedOffset(action: SelectionAction): Float {
-		val slot = state.selectionOrder.indexOf(action).takeIf { it >= 0 } ?: return 0f
-		val top = rowBounds[slot]?.top ?: return 0f
-		return fingerY - grabOffset - top
-	}
-
-	/** The insertion slot among the other rows, where the finger passed their middles. */
-	fun insertAt(dragged: SelectionAction): Int {
-		val from = state.selectionOrder.indexOf(dragged)
-		return state.selectionOrder.indices.count { it != from && middleOf(it) < fingerY }
-	}
-
-	/** The row the insertion line stands before, null for after the last row. */
-	fun lineBefore(dragged: SelectionAction): Int? {
-		val from = state.selectionOrder.indexOf(dragged)
-		return state.selectionOrder.indices.firstOrNull { it != from && middleOf(it) >= fingerY }
-	}
-
-	fun endDrag() {
-		val dragged = dragging ?: return
-		// the list moved nothing during the drag, so the drop lands the one move
-		val from = state.selectionOrder.indexOf(dragged)
-		val to = insertAt(dragged)
-		if (to != from) state.moveSelectionAction(from, to)
-		dragging = null
-	}
-
-	fun startDrag(action: SelectionAction, yInRow: Float) {
-		val index = state.selectionOrder.indexOf(action)
-		dragging = action
-		grabOffset = yInRow
-		fingerY = (rowBounds[index]?.top ?: 0f) + yInRow
-		haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-	}
-
-	val dragged = dragging
-	val lineBeforeIndex = dragged?.let(::lineBefore)
-	val lineAtEnd = dragged != null && lineBeforeIndex == null
-
 	BoxWithConstraints(Modifier.fillMaxWidth()) {
 		val config = ActionConfig(state.selectionOrder)
 		val browseBar = config.bar(
@@ -119,29 +67,120 @@ internal fun SelectionBarEditor(state: SettingsState) {
 			true,
 			actionLayout(config.actionCount(true), maxWidth, slotWidth = ActionStripHeight * ACTION_SLOT_RATIO).direct,
 		).toSet()
-		Column(Modifier.fillMaxWidth()) {
-			state.selectionOrder.forEachIndexed { index, action ->
-				if (lineBeforeIndex == index) InsertionLine()
-				key(action) {
-					ActionSettingRow(
-						action = action,
-						tint = if (action in browseBar || action in searchBar)
-							colorResource(R.color.colorSelectedRow) else Color.Transparent,
-						placement = placementOf(action, browseBar, searchBar),
-						tag = "action_${action.name}",
-						dragged = dragging == action,
-						offset = if (dragging == action) ({ draggedOffset(action) }) else ({ 0f }),
-						onBounds = { rowBounds[index] = it },
-						onDragStart = { y -> startDrag(action, y) },
-						onDrag = { dy -> fingerY += dy },
-						onDragEnd = ::endDrag,
-						onDragCancel = { dragging = null },
-					)
-				}
+		ActionOrderEditor(
+			actions = state.selectionOrder,
+			onMove = state::moveSelectionAction,
+			iconOf = { it.icon }, labelOf = { it.label }, descriptionOf = { it.description },
+			tagOf = { "action_${it.name}" },
+			highlighted = { it in browseBar || it in searchBar },
+			placementOf = { placementOf(it, browseBar, searchBar) },
+		)
+	}
+}
+
+@Composable
+internal fun TopBarEditor(state: SettingsState) {
+	BoxWithConstraints(Modifier.fillMaxWidth()) {
+		val direct = state.topOrder.take(
+			actionLayout(
+				state.topOrder.size, maxWidth,
+				reservedWidth = TopBarSizes.reserved(pinned = 1), slotWidth = TopBarSizes.action,
+			).direct,
+		).toSet()
+		ActionOrderEditor(
+			actions = state.topOrder,
+			onMove = state::moveTopAction,
+			iconOf = { it.icon }, labelOf = { it.label }, descriptionOf = { it.description },
+			tagOf = { "action_${it.name}" },
+			highlighted = { it in direct },
+			placementOf = {
+				stringResource(if (it in direct) R.string.setts_place_top else R.string.setts_place_more)
+			},
+		)
+	}
+}
+
+/** One drag editor for both orders, with placement labels supplied by each action family. */
+@Composable
+private fun <T> ActionOrderEditor(
+	actions: List<T>,
+	onMove: (Int, Int) -> Unit,
+	iconOf: (T) -> Int,
+	labelOf: (T) -> Int,
+	descriptionOf: (T) -> Int,
+	tagOf: (T) -> String,
+	highlighted: (T) -> Boolean,
+	placementOf: @Composable (T) -> String,
+) {
+	var dragging by remember { mutableStateOf<T?>(null) }
+	var fingerY by remember { mutableFloatStateOf(0f) }
+	var grabOffset by remember { mutableFloatStateOf(0f) }
+	val rowBounds = remember { mutableMapOf<Int, Rect>() }
+	val haptic = LocalHapticFeedback.current
+	fun middleOf(index: Int): Float =
+		rowBounds[index]?.let { (it.top + it.bottom) / 2f } ?: 0f
+
+	/** The floating row sits at the finger, keeping the grabbed spot under it. */
+	fun draggedOffset(action: T): Float {
+		val slot = actions.indexOf(action).takeIf { it >= 0 } ?: return 0f
+		val top = rowBounds[slot]?.top ?: return 0f
+		return fingerY - grabOffset - top
+	}
+
+	/** The insertion slot among the other rows, where the finger passed their middles. */
+	fun insertAt(dragged: T): Int {
+		val from = actions.indexOf(dragged)
+		return actions.indices.count { it != from && middleOf(it) < fingerY }
+	}
+
+	/** The row the insertion line stands before, null for after the last row. */
+	fun lineBefore(dragged: T): Int? {
+		val from = actions.indexOf(dragged)
+		return actions.indices.firstOrNull { it != from && middleOf(it) >= fingerY }
+	}
+
+	fun endDrag() {
+		val dragged = dragging ?: return
+		// the list moved nothing during the drag, so the drop lands the one move
+		val from = actions.indexOf(dragged)
+		val to = insertAt(dragged)
+		if (to != from) onMove(from, to)
+		dragging = null
+	}
+
+	fun startDrag(action: T, yInRow: Float) {
+		val index = actions.indexOf(action)
+		dragging = action
+		grabOffset = yInRow
+		fingerY = (rowBounds[index]?.top ?: 0f) + yInRow
+		haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+	}
+
+	val dragged = dragging
+	val lineBeforeIndex = dragged?.let(::lineBefore)
+	val lineAtEnd = dragged != null && lineBeforeIndex == null
+
+	Column(Modifier.fillMaxWidth()) {
+		actions.forEachIndexed { index, action ->
+			if (lineBeforeIndex == index) InsertionLine()
+			key(tagOf(action)) {
+				ActionSettingRow(
+					icon = iconOf(action), label = labelOf(action), description = descriptionOf(action),
+					tint = if (highlighted(action)) colorResource(R.color.colorSelectedRow) else Color.Transparent,
+					placement = placementOf(action),
+					tag = tagOf(action),
+					dragged = dragging == action,
+					offset = if (dragging == action) ({ draggedOffset(action) }) else ({ 0f }),
+					onBounds = { rowBounds[index] = it },
+					onDragStart = { y -> startDrag(action, y) },
+					onDrag = { dy -> fingerY += dy },
+					onDragEnd = ::endDrag,
+					onDragCancel = { dragging = null },
+				)
 			}
-			if (lineAtEnd) InsertionLine()
-			Divider(R.color.colorDivider)
 		}
+		if (lineAtEnd) InsertionLine()
+		Divider(R.color.colorDivider)
 	}
 }
 
@@ -163,7 +202,9 @@ private fun placementOf(
 /** One action row, with the drag gesture and the strip presentation. */
 @Composable
 private fun ActionSettingRow(
-	action: SelectionAction,
+	icon: Int,
+	label: Int,
+	description: Int,
 	tint: Color,
 	tag: String,
 	dragged: Boolean,
@@ -194,7 +235,7 @@ private fun ActionSettingRow(
 			// the dragged row hides the rows it passes, the slot tint sits over that
 			.background(if (dragged) colorResource(R.color.colorPrimaryBg) else Color.Transparent)
 			.background(tint)
-			.pointerInput(action) {
+			.pointerInput(tag) {
 				detectDragGesturesAfterLongPress(
 					onDragStart = { position -> currentStart(position.y) },
 					onDrag = { change, amount ->
@@ -209,7 +250,7 @@ private fun ActionSettingRow(
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		Image(
-			painterResource(action.icon),
+			painterResource(icon),
 			contentDescription = null,
 			// the icon follows the row text, so no accent makes it faint
 			colorFilter = ColorFilter.tint(DefaultTextColor),
@@ -221,11 +262,11 @@ private fun ActionSettingRow(
 				.padding(start = 5.dp),
 		) {
 			Text(
-				stringResource(action.label),
+				stringResource(label),
 				style = TextStyle(fontSize = 18.sp, color = DefaultTextColor),
 			)
 			Text(
-				stringResource(action.description),
+				stringResource(description),
 				style = TextStyle(fontSize = 13.sp, color = DefaultTextColor),
 			)
 		}

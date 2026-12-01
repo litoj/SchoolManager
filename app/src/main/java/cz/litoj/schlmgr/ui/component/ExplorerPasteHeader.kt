@@ -14,6 +14,7 @@ import cz.litoj.schlmgr.ui.shell.TopBar
 import cz.litoj.schlmgr.ui.shell.TopBarNav
 import cz.litoj.schlmgr.ui.shell.pickExplorerMenu
 import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
+import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.ExplorerViewModel
 import cz.litoj.schlmgr.ui.viewmodel.InfoBar
 import cz.litoj.schlmgr.ui.viewmodel.SearchUi
@@ -52,7 +53,7 @@ fun ExplorerPasteHeader(
 				searchBlockedReason = searchBlockedReason,
 				entries = explorerMenu(
 					viewModel.menuKind, selecting = false, singleSelected = false,
-					ActionConfig.load(settings),
+					ActionConfig.load(settings), TopActionConfig.load(settings),
 					filterActive = (state.info as? InfoBar.Search)?.criteria?.isNotEmpty() == true,
 					searchBlockedReason = searchBlockedReason,
 					selectAllBlockedReason = R.string.unavailable_paste_armed,

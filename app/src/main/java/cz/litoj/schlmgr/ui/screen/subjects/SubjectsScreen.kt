@@ -44,6 +44,7 @@ import cz.litoj.schlmgr.ui.viewmodel.InfoBar
 import cz.litoj.schlmgr.ui.viewmodel.RowKind
 import cz.litoj.schlmgr.ui.viewmodel.SearchUi
 import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
+import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
 
 private fun creatorKind(kind: RowKind) = when (kind) {
 	RowKind.SUBJECT -> CreatorPopup.Kind.NEW_SUBJECT
@@ -194,7 +195,7 @@ fun SubjectsScreen(
 			searchBlockedReason = searchBlockedReason,
 			entries = explorerMenu(
 				viewModel.menuKind, selecting = false, listState.singleSelected,
-				ActionConfig.load(settings), exportBlockedReason,
+				ActionConfig.load(settings), TopActionConfig.load(settings), exportBlockedReason,
 				filterActive = (state.info as? InfoBar.Search)?.criteria?.isNotEmpty() == true,
 				searchBlockedReason = searchBlockedReason,
 				selectAllBlockedReason = viewModel.selectAllBlockedReason,

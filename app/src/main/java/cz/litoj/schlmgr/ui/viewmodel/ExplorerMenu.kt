@@ -42,6 +42,8 @@ object MenuId {
 	val FILTER_RATE = ExplorerAction.FILTER_RATE.menuId
 	val FILTER_TESTED = ExplorerAction.FILTER_TESTED.menuId
 	val SELECT_ALL = ExplorerAction.SELECT_ALL.menuId
+	val SORT = ExplorerAction.SORT.menuId
+	val FILTER = ExplorerAction.FILTER.menuId
 }
 
 /**
@@ -70,6 +72,7 @@ internal fun selectionOverflowMenu(
 /**
  * The more menu of one list kind, the one door every explorer host walks through.
  * - the selection actions come from the config overflow, in the picked order.
+ * - the static actions after pinned Search follow [topConfig].
  * - edit and go-to act on one row, so a wider selection mutes them with a reason.
  * - an export of translations only stays in place with its reason.
  *
@@ -83,6 +86,7 @@ fun explorerMenu(
 	selecting: Boolean,
 	singleSelected: Boolean,
 	config: ActionConfig,
+	topConfig: TopActionConfig = TopActionConfig(TopActionConfig.DEFAULT_ORDER),
 	exportBlockedReason: Int = 0,
 	filterActive: Boolean = false,
 	direct: Int = 4,
@@ -100,8 +104,12 @@ fun explorerMenu(
 		MenuId.SELECT_ALL, R.string.select_all, icon = R.drawable.ic_check_all,
 		blockedReason = selectAllBlockedReason,
 	)
-	val selectAllLead = if (selectAll) listOf(selectAllEntry) else emptyList()
-	val lead = selectAllLead + (if (search) searchStatic else browseRows()) + filterMenu(searchBlockedReason)
+	val static = mapOf(
+		ExplorerAction.SELECT_ALL to if (selectAll) selectAllEntry else null,
+		ExplorerAction.SORT to (if (search) searchStatic else browseRows()).single(),
+		ExplorerAction.FILTER to filterMenu(searchBlockedReason),
+	)
+	val lead = topConfig.order.mapNotNull(static::get)
 	val menu = if (search) lead + clear + actions else lead + actions
 	return menu.filter { it.selectionAction == selecting }
 }
@@ -120,7 +128,7 @@ private val sortMenu = listOf(
 
 /** The browse menu rows, where import belongs to the New palette instead. */
 private fun browseRows(): List<MenuEntry> = listOf(
-	MenuEntry(0, R.string.sort, icon = R.drawable.ic_sort_black, children = sortMenu),
+	MenuEntry(MenuId.SORT, R.string.sort, icon = R.drawable.ic_sort_black, children = sortMenu),
 )
 
 /**
@@ -139,14 +147,14 @@ fun filterTagOf(id: Int): SearchTag? = ExplorerAction.of(id)?.filterTag
 
 /** The filter icon of the header, which a blocked search mutes with the same reason. */
 private fun filterMenu(searchBlockedReason: Int) = MenuEntry(
-	0, R.string.filter_tag, icon = R.drawable.ic_filter,
+	MenuId.FILTER, R.string.filter_tag, icon = R.drawable.ic_filter,
 	children = filterTags.map { (id, tag) -> MenuEntry(id, tag.label) },
 	blockedReason = searchBlockedReason,
 )
 
 private val searchStatic = listOf(
 	// no sort-default, since search has no browse order.
-	MenuEntry(0, R.string.sort, icon = R.drawable.ic_sort_black,
+	MenuEntry(MenuId.SORT, R.string.sort, icon = R.drawable.ic_sort_black,
 		children = sortMenu.filter { it.id != MenuId.SORT_DEFAULT }),
 )
 
