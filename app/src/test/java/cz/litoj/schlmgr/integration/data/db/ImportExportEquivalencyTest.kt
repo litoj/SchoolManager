@@ -17,6 +17,7 @@ import cz.litoj.schlmgr.data.wordlist.WordListExporter
 import cz.litoj.schlmgr.data.wordlist.WordListImporter
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -140,6 +141,86 @@ class ImportExportEquivalencyTest {
 		assertEquals(listOf("t"), ItemRepository.translations(backWord.id).map { it.name })
 		val backHolder = ItemRepository.children(subjects[0].id).single()
 		assertTrue(ItemRepository.linkIsReference(backHolder.id, backWord.id))
+	}
+
+	@Test
+	fun `a typed reference selects the word beside a same-named chapter`() {
+		ItemRepository.import(HJsonImporter(
+			"""
+			[
+			  {"name":"S","children":[
+			    {"name":"holder","children":[{"ref":["S","same"],"kind":"word"}]},
+			    {"name":"same","children":[]},
+			    {"name":"same","translations":[{"name":"t"}]}
+			  ]}
+			]
+			""".trimIndent()))
+
+		val subject = ItemRepository.subjects().single()
+		val siblings = ItemRepository.children(subject.id)
+		val holder = siblings.single { it.name == "holder" }
+		val word = siblings.single { it.name == "same" && it.type == ItemKind.WORD }
+		val chapter = siblings.single { it.name == "same" && it.type == ItemKind.CHAPTER }
+		assertTrue(ItemRepository.linkIsReference(holder.id, word.id))
+		assertFalse(ItemRepository.linkIsReference(holder.id, chapter.id))
+	}
+
+	@Test
+	fun `a typed reference selects a bare root word beside a same-named chapter`() {
+		ItemRepository.import(HJsonImporter(
+			"""
+			[
+			  {"name":"same","children":[]},
+			  {"name":"same","translations":[{"name":"t"}]},
+			  {"name":"holder","children":[{"ref":["same"],"kind":"word"}]}
+			]
+			""".trimIndent()))
+
+		val roots = ItemRepository.subjects()
+		val holder = roots.single { it.name == "holder" }
+		val word = roots.single { it.name == "same" && it.type == ItemKind.WORD }
+		val chapter = roots.single { it.name == "same" && it.type == ItemKind.CHAPTER }
+		assertTrue(ItemRepository.linkIsReference(holder.id, word.id))
+		assertFalse(ItemRepository.linkIsReference(holder.id, chapter.id))
+	}
+
+	@Test
+	fun `an ambiguous legacy reference fails instead of taking the wrong kind`() {
+		val error = assertThrows(IllegalArgumentException::class.java) {
+			ItemRepository.import(HJsonImporter(
+				"{\"name\":\"S\",\"children\":[" +
+					"{\"name\":\"holder\",\"children\":[{\"ref\":[\"S\",\"same\"]}]}," +
+					"{\"name\":\"same\",\"children\":[]}," +
+					"{\"name\":\"same\",\"translations\":[{\"name\":\"t\"}]}]}"
+			))
+		}
+
+		assertTrue(error.message, error.message!!.contains("ambiguous"))
+		assertTrue(error.message!!.contains("kind"))
+	}
+
+	@Test
+	fun `container text trims before merging and reference lookup`() {
+		val existing = ItemRepository.createSubject("S", null)
+
+		ItemRepository.import(HJsonImporter(
+			"{\"name\":\" S \",\"desc\":\" subject \",\"children\":[" +
+				"{\"name\":\" w \",\"translations\":[{\"name\":\" t \"}]}," +
+				"{\"name\":\"holder\",\"children\":[{\"ref\":[\"S\",\"w\"],\"kind\":\"word\"}]}," +
+				"{\"name\":\" note \",\"desc\":\" body \"}]}"
+		))
+
+		val subject = ItemRepository.subjects().single()
+		val rows = ItemRepository.children(subject.id)
+		val word = rows.single { it.type == ItemKind.WORD }
+		val holder = rows.single { it.name == "holder" }
+		val note = rows.single { it.type == ItemKind.NOTE }
+		assertEquals(existing.id, subject.id)
+		assertEquals("subject", subject.description)
+		assertEquals("w", word.name)
+		assertEquals("note", note.name)
+		assertEquals("body", note.description)
+		assertTrue(ItemRepository.linkIsReference(holder.id, word.id))
 	}
 
 	@Test

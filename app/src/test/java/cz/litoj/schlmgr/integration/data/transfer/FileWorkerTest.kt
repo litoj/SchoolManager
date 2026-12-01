@@ -231,6 +231,16 @@ class FileWorkerTest {
 	}
 
 	@Test
+	fun `a padded tree name still merges into the matching open container`() {
+		val deutsch = ItemRepository.createSubject("Deutsch", null)
+
+		importPicked("tree.hjson", { deutsch }, "{\"name\":\" Deutsch \",\"children\":[]}")
+
+		assertEquals(listOf(deutsch.id), ItemRepository.subjects().map { it.id })
+		assertEquals(emptyList<DbItem>(), ItemRepository.children(deutsch.id))
+	}
+
+	@Test
 	fun `a bare word list into the open container lands in a chapter named after the file`() {
 		val deutsch = ItemRepository.createSubject("Deutsch", null)
 		val lektion = ItemRepository.createChapter(deutsch.id, "Lektion 1", null)

@@ -1,5 +1,6 @@
 package cz.litoj.schlmgr.data
 import cz.litoj.schlmgr.data.db.DbItem
+import cz.litoj.schlmgr.data.db.ItemKind
 
 /**
  * - the row id is ignored, since saving assigns one.
@@ -24,6 +25,7 @@ class StreamReference(
 	val parent: StreamItem,
 	val path: List<String>,
 	val targetName: String,
+	val targetKind: ItemKind? = null,
 )
 
 /**

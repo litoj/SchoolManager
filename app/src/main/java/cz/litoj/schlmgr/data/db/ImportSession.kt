@@ -181,15 +181,16 @@ internal class ImportSession private constructor(private val dao: ItemDao) : Ite
 	 * - a reference shows content but holds no name in the parent.
 	 */
 	suspend fun insertContainer(parentId: Int, item: DbItem): DbItem {
+		val normalized = item.copy(name = item.name.trim(), description = item.description.trim())
 		val existing = mergeChildren(parentId)
-			.firstOrNull { it.type == item.type && it.name == item.name }
+			.firstOrNull { it.type == normalized.type && it.name == normalized.name }
 		if (existing != null) {
 			// a same-import placeholder has no scope to load, since the flush
 			// remaps it, so only a pre-existing row scope matters here
 			if (parentId == ROOT_ID && existing.id >= 0) loadScope(existing.id)
-			return mergeDescription(existing, item.description)
+			return mergeDescription(existing, normalized.description)
 		}
-		val row = insert(item.copy(passedTests = 0, failedTests = 0))
+		val row = insert(normalized.copy(passedTests = 0, failedTests = 0))
 		linkAtEnd(parentId, row.id)
 		return row
 	}

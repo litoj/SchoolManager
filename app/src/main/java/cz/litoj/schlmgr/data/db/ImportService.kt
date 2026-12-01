@@ -98,7 +98,7 @@ internal object ImportService {
 			}
 			acc.countRow(row.id, entry.item.type)
 			acc.saved[entry] = row.id
-			acc.indexSavedRow(parent, entry.item.name, row.id, entry.item.type)
+			acc.indexSavedRow(parent, row.name, row.id, row.type)
 			if (entry.parent == null) acc.topLevel.add(row)
 		}
 	}
@@ -127,16 +127,30 @@ internal object ImportService {
 
 	private fun resolveTargetRow(ref: StreamReference, acc: ImportAccumulator): Int? {
 		// an empty path names a root itself, so the target is a top-level row
-		if (ref.path.isEmpty())
-			return acc.topLevel.firstOrNull { it.name == ref.targetName }?.id
+		if (ref.path.isEmpty()) {
+			val roots = acc.topLevel.filter { it.name == ref.targetName }
+				.map { TargetCandidate(it.type, it.id) }
+			return uniqueTarget(ref, roots)
+		}
 		// a multi-root file resolves through any of them, since the export
 		// anchors each path at the root of the target
-		var cur = acc.topLevel.firstOrNull { it.name == ref.path.first() }?.id
-			?: acc.topLevel.firstOrNull()?.id ?: return null
+		var cur = acc.topLevel.firstOrNull { it.name == ref.path.first() && it.type == ItemKind.CHAPTER }?.id
+			?: acc.topLevel.firstOrNull { it.type == ItemKind.CHAPTER }?.id ?: return null
 		for (i in 1 until ref.path.size) {
 			cur = acc.chaptersByParent[cur]?.get(ref.path[i]) ?: return null
 		}
-		return acc.rowsByParent[cur]?.get(ref.targetName)
+		val rows = acc.rowsByParent[cur].orEmpty().filterKeys { it.name == ref.targetName }
+			.map { TargetCandidate(it.key.type, it.value) }
+		return uniqueTarget(ref, rows)
+	}
+
+	private data class TargetCandidate(val type: ItemKind, val id: Int)
+
+	private fun uniqueTarget(ref: StreamReference, rows: List<TargetCandidate>): Int? {
+		val matches = rows.filter { ref.targetKind == null || it.type == ref.targetKind }.distinctBy { it.id }
+		if (matches.size > 1) throw IllegalArgumentException(
+			"Reference target '${ref.targetName}' is ambiguous without a kind")
+		return matches.singleOrNull()?.id
 	}
 
 	/**

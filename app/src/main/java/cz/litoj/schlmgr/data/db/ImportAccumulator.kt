@@ -1,6 +1,8 @@
 package cz.litoj.schlmgr.data.db
 import cz.litoj.schlmgr.data.StreamItem
 
+internal data class SavedRowKey(val name: String, val type: ItemKind)
+
 /**
  * Mutable save state for one import run, and the phases mutate it in order.
  */
@@ -8,7 +10,7 @@ internal class ImportAccumulator {
 
 	val saved = HashMap<StreamItem, Int>()
 
-	val rowsByParent = HashMap<Int, HashMap<String, Int>>()
+	val rowsByParent = HashMap<Int, HashMap<SavedRowKey, Int>>()
 
 	val chaptersByParent = HashMap<Int, HashMap<String, Int>>()
 
@@ -31,15 +33,13 @@ internal class ImportAccumulator {
 	}
 
 	/**
-	 * - the first row of a name wins.
+	 * - the first row of each name and kind wins.
 	 * - a chapter also lands in the chapter-only index that the reference paths walk.
 	 */
 	fun indexSavedRow(parent: Int, name: String, id: Int, type: ItemKind) {
 		if (type == ItemKind.CHAPTER)
 			chaptersByParent.getOrPut(parent) { HashMap() }.putIfAbsent(name, id)
-		val names = rowsByParent.getOrPut(parent) { HashMap() }
-		if (name in names) return
-		names[name] = id
+		rowsByParent.getOrPut(parent) { HashMap() }.putIfAbsent(SavedRowKey(name, type), id)
 	}
 
 	/**
@@ -57,7 +57,7 @@ internal class ImportAccumulator {
 		}
 	}
 
-	private fun remapIndex(index: HashMap<Int, HashMap<String, Int>>, remap: Map<Int, Int>) {
+	private fun <K> remapIndex(index: HashMap<Int, HashMap<K, Int>>, remap: Map<Int, Int>) {
 		for ((key, names) in index.toList()) {
 			for (entry in names.entries) entry.setValue(remap[entry.value] ?: entry.value)
 			val real = remap[key]

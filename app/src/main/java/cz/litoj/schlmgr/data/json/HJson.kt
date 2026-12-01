@@ -47,7 +47,7 @@ class JsonChapter(
  * - the name of the target comes last, and the root alone names the root itself.
  * - the path resolves once every row of the import is saved.
  */
-class JsonRef(val path: List<String>) : JsonChild
+class JsonRef(val path: List<String>, val kind: ItemKind? = null) : JsonChild
 
 /**
  * The tree JSON export in HJSON form, human-editable.
@@ -128,6 +128,7 @@ object JsonWordList {
 	private fun refValue(ref: JsonRef): JsonObject {
 		val obj = JsonObject()
 		obj.add("ref", JsonArray().apply { ref.path.forEach { add(it) } })
+		ref.kind?.let { obj.add("kind", it.name.lowercase()) }
 		return obj
 	}
 
@@ -174,7 +175,11 @@ object JsonWordList {
 		}
 		if (names.isEmpty())
 			throw IllegalArgumentException("$path.ref: a path needs at least the target")
-		return JsonRef(names)
+		val kind = optionalString(obj, "kind", path)?.let { value ->
+			ItemKind.entries.firstOrNull { it.name.equals(value, ignoreCase = true) }
+				?: throw IllegalArgumentException("$path.kind: unknown item kind '$value'")
+		}
+		return JsonRef(names, kind)
 	}
 
 	private fun parseChapter(obj: JsonObject, path: String): JsonChapter {
@@ -303,7 +308,7 @@ class HJsonImporter(text: String) : DataImporter {
 		entries: List<JsonChild>, parent: StreamItem,
 	) {
 		for (entry in entries) when (entry) {
-			is JsonRef -> refs.add(StreamReference(parent, entry.path.dropLast(1), entry.path.last()))
+			is JsonRef -> refs.add(StreamReference(parent, entry.path.dropLast(1), entry.path.last(), entry.kind))
 			is JsonWord -> addWord(out, entry, parent)
 			is JsonNote ->
 				StreamBuilder.addItem(out, ItemKind.NOTE, entry.name, entry.description ?: "", parent)
@@ -338,7 +343,7 @@ class HJsonExporter : DataExporter {
 		val chapter = JsonChapter(item.item.name, item.item.description.ifEmpty { null })
 		for (child in childrenOf[item] ?: emptyList()) when {
 			// a reference names its target, and the plain home holds the row
-			child.refPath != null -> chapter.entries.add(JsonRef(child.refPath))
+			child.refPath != null -> chapter.entries.add(JsonRef(child.refPath, child.item.type))
 			child.item.type == ItemKind.WORD -> chapter.entries.add(wordOf(child, childrenOf))
 			child.item.type == ItemKind.CHAPTER -> chapter.entries.add(chapterOf(child, childrenOf))
 			else -> chapter.entries.add(JsonNote(child.item.name, child.item.description.ifEmpty { null }))

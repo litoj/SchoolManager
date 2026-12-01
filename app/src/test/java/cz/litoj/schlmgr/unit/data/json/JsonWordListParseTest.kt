@@ -183,6 +183,23 @@ class JsonWordListParseTest {
 	}
 
 	@Test
+	fun `a reference keeps its target kind through a write`() {
+		val chapter = JsonWordList.parse(
+			"{\"name\":\"S\",\"children\":[{\"ref\":[\"S\",\"w\"],\"kind\":\"word\"}]}").single()
+
+		val written = JsonWordList.writeEntries(listOf(chapter))
+
+		assertTrue("the target kind survives ${written}", written.contains("kind: word"))
+	}
+
+	@Test
+	fun `an unknown reference kind is rejected`() {
+		assertThrows(IllegalArgumentException::class.java) {
+			JsonWordList.parse("{\"name\":\"S\",\"children\":[{\"ref\":[\"S\",\"w\"],\"kind\":\"unknown\"}]}")
+		}
+	}
+
+	@Test
 	fun `every chapter and word writes its kind key`() {
 		val outer = JsonChapter("Outer")
 		// an empty chapter and a translation-less word, whose always-written keys
