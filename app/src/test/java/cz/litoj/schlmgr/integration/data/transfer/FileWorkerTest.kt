@@ -547,7 +547,7 @@ class FileWorkerTest {
 			withTimeout(2_000) { userMessages.messages.first() }
 		}
 
-		val reloads = importPicked("tree.hjson", { null }, "{\n  name: \"x\"\n")
+		val reloads = importPicked("tree.hjson", { null }, "{\n  name: \"x\"\n", holds = true)
 
 		// the snackbar of the load failure: no popup, no half tree, no reload
 		assertTrue((message.await() as UiMessage.Text).text.isNotEmpty())
