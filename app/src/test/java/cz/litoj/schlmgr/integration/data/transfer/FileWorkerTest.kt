@@ -215,6 +215,16 @@ class FileWorkerTest {
 	}
 
 	@Test
+	fun `leading comments still choose the tree parser`() {
+		val line = importPicked("line.hjson", { null }, "// heading\n$tree")
+		val block = importPicked("block.hjson", { null }, "\uFEFF/* heading */\n$tree")
+
+		assertEquals(listOf("A", "B"), ItemRepository.subjects().map { it.name })
+		assertEquals(1, line.root)
+		assertEquals(1, block.root)
+	}
+
+	@Test
 	fun `a tree import into the open container lands its top-level chapters inside it`() {
 		val deutsch = ItemRepository.createSubject("Deutsch", null)
 		val lektion = ItemRepository.createChapter(deutsch.id, "Lektion 1", null)

@@ -37,8 +37,30 @@ object FileGateway {
 		return stream.use {
 			var byte = it.read()
 			if (byte == 0xEF && it.read() == 0xBB && it.read() == 0xBF) byte = it.read()
-			while (byte != -1 && Character.isWhitespace(byte.toChar())) byte = it.read()
-			byte == '['.code || byte == '{'.code
+			while (byte != -1) {
+				if (Character.isWhitespace(byte.toChar())) {
+					byte = it.read()
+					continue
+				}
+				if (byte != '/'.code) return byte == '['.code || byte == '{'.code
+				when (it.read()) {
+					'/'.code -> {
+						do byte = it.read() while (byte != -1 && byte != '\n'.code && byte != '\r'.code)
+					}
+					'*'.code -> {
+						var previous = -1
+						while (true) {
+							byte = it.read()
+							if (byte == -1) return false
+							if (previous == '*'.code && byte == '/'.code) break
+							previous = byte
+						}
+						byte = it.read()
+					}
+					else -> return false
+				}
+			}
+			false
 		}
 	}
 
