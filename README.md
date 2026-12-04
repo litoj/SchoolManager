@@ -7,16 +7,16 @@ Offline Android app for school vocabulary. Subjects, chapters, words, translatio
 
 ## Screenshots
 
-<img width="360" alt="subjects" src="https://github.com/user-attachments/assets/60bd06c5-2d81-420b-82db-281376e01f6a" /> <img width="360" alt="chapter" src="https://github.com/user-attachments/assets/80a97a5f-799f-44b2-b066-187d2497d1fc" />
+<img width="360" alt="new-item-palette" src="https://github.com/user-attachments/assets/2660803c-4d42-44a7-ab9b-6c07fb115028" /> <img width="360" alt="word-creator" src="https://github.com/user-attachments/assets/5ce61d60-bc06-434e-9a28-e5539f13035f" />
 
-<img width="360" alt="new-item-palette" src="https://github.com/user-attachments/assets/918789a2-de1f-4f42-87db-ace4bf48607c" /> <img width="360" alt="word-creator" src="https://github.com/user-attachments/assets/162a2198-ad90-4a50-8ee7-56d09f61c91b" />
+<img width="360" alt="subjects" src="https://github.com/user-attachments/assets/e4e5e76a-de62-44bd-a8a8-16acdf2bb77b" />  <img width="360" alt="chapter" src="https://github.com/user-attachments/assets/935e53ee-876a-466e-a726-6a07d83201e7" />
 
-<img width="360" alt="selection" src="https://github.com/user-attachments/assets/0d21c156-5a8a-492a-950a-f03f01856399" /> <img width="360" alt="search" src="https://github.com/user-attachments/assets/6dfa95cb-9012-42a3-8912-188e0d39294f" />
+<img width="360" alt="selection" src="https://github.com/user-attachments/assets/de93aa2a-0b02-4236-a7da-3369f53c8855" /> <img width="360" alt="search" src="https://github.com/user-attachments/assets/1454e91d-9cd9-4db7-82a8-34b87d9e07aa" />
 
-<img width="360" alt="test-setup" src="https://github.com/user-attachments/assets/15b4f339-4833-44c7-b103-d90d8654275c" /> <img width="360" alt="test-run" src="https://github.com/user-attachments/assets/fa59cfc9-a103-431f-8e48-007665c5196e" />
-<img width="360" alt="test-results" src="https://github.com/user-attachments/assets/0cf6d9bc-f4dd-48fb-899d-f17088a582f4" />
+<img width="360" alt="test-setup" src="https://github.com/user-attachments/assets/619a17fa-5679-4fb3-a719-403c9980ccbf" /> <img width="360" alt="test-run" src="https://github.com/user-attachments/assets/ac6ae133-7134-4052-90ae-6c9c12959fa6" />
+<img width="360" alt="test-results" src="https://github.com/user-attachments/assets/5fdb9ef0-6cb2-404f-bbb5-943ae227d8b0" />
 
-<img width="360" alt="settings" src="https://github.com/user-attachments/assets/27eb3611-7113-4b3b-a562-35fb618bf80d" /> <img width="360" alt="help" src="https://github.com/user-attachments/assets/f63f900f-5337-483d-af0d-4cb0a492fd63" />
+<img width="360" alt="settings" src="https://github.com/user-attachments/assets/43413206-199a-4f3c-8abf-9725ab9c5674" /> <img width="360" alt="help" src="https://github.com/user-attachments/assets/638a0c1a-0209-436b-bed9-f945c28764e1" />
 
 ## Beyond the basics
 
