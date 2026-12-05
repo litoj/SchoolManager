@@ -1,5 +1,7 @@
 package cz.litoj.schlmgr.e2e.ui.popup
 
+import android.view.View
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
@@ -7,6 +9,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.room.Room
 import cz.litoj.schlmgr.app.AppDependencies
 import cz.litoj.schlmgr.app.GlobalDependencies
@@ -16,8 +21,6 @@ import cz.litoj.schlmgr.ui.popup.DialogHost
 import cz.litoj.schlmgr.ui.popup.Dialogs
 import cz.litoj.schlmgr.ui.screen.subjects.MainExplorerViewModel
 import cz.litoj.schlmgr.ui.screen.subjects.SubjectsScreen
-import cz.litoj.schlmgr.ui.search.SearchTag
-import cz.litoj.schlmgr.ui.search.label
 import cz.litoj.schlmgr.ui.viewmodel.NavigationHistory
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
@@ -39,6 +42,7 @@ class FilterFocusTest {
 
 	private lateinit var db: ItemDatabase
 	private lateinit var dependencies: AppDependencies
+	private lateinit var view: View
 
 	@Before
 	fun setUp() {
@@ -73,6 +77,7 @@ class FilterFocusTest {
 			userMessages = dependencies.userMessages,
 		)
 		rule.setContent {
+			view = LocalView.current
 			SubjectsScreen(model, dependencies.settings, dependencies.userMessages, {}, {}, {})
 			DialogHost()
 		}
@@ -81,11 +86,19 @@ class FilterFocusTest {
 		rule.waitForIdle()
 	}
 
-	private fun applyTypeFilter() {
+	private fun openFilter() {
 		rule.onNodeWithContentDescription("Filter by").performClick()
-		val type = RuntimeEnvironment.getApplication().getString(SearchTag.TYPE.label)
-		rule.onNodeWithText(type).performClick()
-		rule.onNodeWithText("Apply").performClick()
+		rule.onNodeWithText("Search filter").assertExists()
+	}
+
+	private fun keyboard(visible: Boolean) {
+		rule.runOnIdle {
+			val ime = WindowInsetsCompat.Type.ime()
+			ViewCompat.dispatchApplyWindowInsets(view, WindowInsetsCompat.Builder()
+				.setInsets(ime, Insets.of(0, 0, 0, if (visible) 300 else 0))
+				.setVisible(ime, visible)
+				.build())
+		}
 		rule.waitForIdle()
 	}
 
@@ -93,7 +106,8 @@ class FilterFocusTest {
 	fun `apply from the closed list opens no search field`() {
 		show()
 
-		applyTypeFilter()
+		openFilter()
+		rule.onNodeWithText("Apply").performClick()
 
 		rule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
 		rule.onNodeWithContentDescription("Search").assertExists()
@@ -104,9 +118,22 @@ class FilterFocusTest {
 		show()
 		rule.onNodeWithContentDescription("Search").performClick()
 		rule.onNode(hasSetTextAction()).assertIsFocused()
+		keyboard(visible = true)
 
-		applyTypeFilter()
+		openFilter()
+		keyboard(visible = false)
+		rule.onNodeWithText("Apply").performClick()
 
 		rule.onNode(hasSetTextAction()).assertIsFocused()
+	}
+
+	@Test
+	@Config(qualifiers = "w320dp-h700dp")
+	fun `the filter entry in more opens the editor directly`() {
+		show()
+		rule.onNodeWithContentDescription("More").performClick()
+		rule.onNodeWithText("Filter by").performClick()
+
+		rule.onNodeWithText("Search filter").assertExists()
 	}
 }

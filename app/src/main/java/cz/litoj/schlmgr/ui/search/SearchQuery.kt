@@ -5,7 +5,7 @@ import cz.litoj.schlmgr.data.db.ItemKind
 /**
  * What one criterion compares.
  * - a new measure or field is one entry here plus its matcher in [SearchEngine].
- * - the entries go by importance, since the header menu lists them in that order.
+ * - the entries go by importance, since the editor lists them in that order.
  */
 enum class SearchTag {
 	NAME,

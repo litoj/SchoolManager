@@ -1,14 +1,12 @@
 package cz.litoj.schlmgr.unit.ui.viewmodel
 
 import cz.litoj.schlmgr.R
-import cz.litoj.schlmgr.ui.search.SearchTag
 import cz.litoj.schlmgr.ui.viewmodel.ActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.ExplorerMenuKind
 import cz.litoj.schlmgr.ui.viewmodel.MenuId
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction
 import cz.litoj.schlmgr.ui.viewmodel.TopActionConfig
 import cz.litoj.schlmgr.ui.viewmodel.explorerMenu
-import cz.litoj.schlmgr.ui.viewmodel.filterTagOf
 import cz.litoj.schlmgr.ui.viewmodel.menuKindFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -167,14 +165,11 @@ class ExplorerMenuTest {
 	}
 
 	@Test
-	fun `the filter offers the tags by importance without description`() {
-		val filter = menu(ExplorerMenuKind.CONTAINER, selecting = false).single { it.label == R.string.filter_tag }
+	fun `filter is a leaf action`() {
+		val filter = menu(ExplorerMenuKind.CONTAINER, selecting = false).single { it.id == MenuId.FILTER }
 
 		assertEquals(R.drawable.ic_filter, filter.icon)
-		assertEquals(
-			listOf(SearchTag.NAME, SearchTag.TYPE, SearchTag.RATE, SearchTag.TESTED),
-			filter.children.map { filterTagOf(it.id) },
-		)
+		assertTrue(filter.children.isEmpty())
 	}
 
 	@Test
@@ -187,11 +182,6 @@ class ExplorerMenuTest {
 
 		assertEquals(R.string.unavailable_search_root, blocked.single { it.label == R.string.filter_tag }.blockedReason)
 		assertEquals(R.string.unavailable_paste_armed, blocked.single { it.id == MenuId.SELECT_ALL }.blockedReason)
-	}
-
-	@Test
-	fun `a non filter id has no tag`() {
-		assertEquals(null, filterTagOf(MenuId.SORT_ALPHA_AZ))
 	}
 
 	@Test

@@ -82,6 +82,7 @@ fun SelectionActionBar(
 	userMessages: UserMessages,
 	modifier: Modifier = Modifier,
 	exportBlockedReason: Int = 0,
+	keepSearchIme: Boolean = false,
 ) {
 	BoxWithConstraints(modifier) {
 		val layout = actionLayout(
@@ -105,7 +106,9 @@ fun SelectionActionBar(
 					Modifier.weight(1f),
 				)
 			}
-			if (layout.showMore) OverflowStripButton(overflowEntries(layout.direct), onOverflow, userMessages)
+			if (layout.showMore) OverflowStripButton(
+				overflowEntries(layout.direct), onOverflow, userMessages, keepSearchIme,
+			)
 		}
 	}
 }
@@ -116,8 +119,11 @@ private fun RowScope.OverflowStripButton(
 	entries: List<MenuEntry>,
 	onPick: (Int) -> Unit,
 	userMessages: UserMessages,
+	keepSearchIme: Boolean,
 ) {
-	MenuHost(entries, onPick, Modifier.weight(1f).fillMaxHeight(), userMessages) { open ->
+	MenuHost(
+		entries, onPick, Modifier.weight(1f).fillMaxHeight(), userMessages, keepSearchIme,
+	) { open ->
 		ActionButton(userMessages, Action(R.drawable.ic_more, R.string.more, open), 0, Modifier.fillMaxWidth())
 	}
 }

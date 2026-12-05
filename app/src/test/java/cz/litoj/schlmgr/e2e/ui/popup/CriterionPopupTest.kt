@@ -74,6 +74,18 @@ class CriterionPopupTest {
 	}
 
 	@Test
+	fun `the starting tag loads and clears its applied filter`() {
+		var dropped: SearchTag? = null
+		val type = criterion(SearchTag.TYPE, FilterOperator.IS, CriterionValue.Kind(ItemKind.CHAPTER))
+		show(SearchQuery(criteria = listOf(type)), onDrop = { dropped = it })
+
+		rule.onNodeWithText("Type: Chapters").assertExists()
+		rule.onNodeWithText("Clear").performClick()
+
+		rule.runOnIdle { assertEquals(SearchTag.TYPE, dropped) }
+	}
+
+	@Test
 	fun `the rate filter names its bound and its untested rows`() {
 		var applied: Criterion? = null
 		show(onApply = { applied = it })
@@ -228,6 +240,7 @@ class CriterionPopupTest {
 
 		rule.onNodeWithText("Name").performScrollTo().performClick()
 		rule.onNodeWithText("dog").assertExists()
+		rule.onNodeWithText("Clear").assertExists()
 		rule.onNodeWithText("Apply").performClick()
 
 		rule.runOnIdle { assertEquals(name, applied) }

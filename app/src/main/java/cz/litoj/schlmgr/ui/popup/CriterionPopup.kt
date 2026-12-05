@@ -42,14 +42,12 @@ import java.util.regex.Pattern
  * - a new criterion picks its tag first, so one dialog serves every tag.
  * - [query] supplies the filter a tag already has, so picking it back reopens its value.
  * - Apply is held until the value fits the tag, so a criterion never fails to search.
- * - [startTag] opens a new criterion on that tag, the tag a header menu pick names.
  */
 class CriterionPopup(
 	private val query: SearchQuery,
 	private val existing: Criterion?,
 	private val onApply: (Criterion) -> Unit,
 	private val onDrop: (SearchTag) -> Unit,
-	startTag: SearchTag? = null,
 ) : DialogSpec {
 
 	private var tag by mutableStateOf(existing?.tag ?: SearchTag.TYPE)
@@ -59,7 +57,7 @@ class CriterionPopup(
 	private var value by mutableStateOf(existing?.startText ?: "")
 
 	init {
-		if (existing == null && startTag != null) pickTag(startTag)
+		if (existing == null) pickTag(tag)
 		Dialogs.show(this)
 	}
 
@@ -201,11 +199,11 @@ class CriterionPopup(
 				PopupButton(stringResource(R.string.cancel), Modifier.weight(1f)) {
 					Dialogs.dismiss(this@CriterionPopup)
 				}
-				if (existing != null) {
+				if (existing != null || query.criterionOf(tag) != null) {
 					VerticalButtonSeparator()
 					PopupButton(stringResource(R.string.filter_clear), Modifier.weight(1f)) {
 						Dialogs.dismiss(this@CriterionPopup)
-						onDrop(existing.tag)
+						onDrop(tag)
 					}
 				}
 				VerticalButtonSeparator()

@@ -1,8 +1,6 @@
 package cz.litoj.schlmgr.ui.viewmodel
 
 import cz.litoj.schlmgr.R
-import cz.litoj.schlmgr.ui.search.SearchTag
-import cz.litoj.schlmgr.ui.search.label
 import cz.litoj.schlmgr.ui.shell.MenuEntry
 
 /**
@@ -37,10 +35,6 @@ object MenuId {
 	val GOTO = ExplorerAction.GOTO.menuId
 	val DELETE = ExplorerAction.DELETE.menuId
 	val CLEAR_FILTER = ExplorerAction.CLEAR_FILTER.menuId
-	val FILTER_NAME = ExplorerAction.FILTER_NAME.menuId
-	val FILTER_TYPE = ExplorerAction.FILTER_TYPE.menuId
-	val FILTER_RATE = ExplorerAction.FILTER_RATE.menuId
-	val FILTER_TESTED = ExplorerAction.FILTER_TESTED.menuId
 	val SELECT_ALL = ExplorerAction.SELECT_ALL.menuId
 	val SORT = ExplorerAction.SORT.menuId
 	val FILTER = ExplorerAction.FILTER.menuId
@@ -131,24 +125,9 @@ private fun browseRows(): List<MenuEntry> = listOf(
 	MenuEntry(MenuId.SORT, R.string.sort, icon = R.drawable.ic_sort_black, children = sortMenu),
 )
 
-/**
- * The filter tags of the header, the least used one stays in the editor.
- * - a tag pick opens the editor on that tag, so the success rate shows before any search.
- */
-private val filterTags = linkedMapOf(
-	MenuId.FILTER_NAME to SearchTag.NAME,
-	MenuId.FILTER_TYPE to SearchTag.TYPE,
-	MenuId.FILTER_RATE to SearchTag.RATE,
-	MenuId.FILTER_TESTED to SearchTag.TESTED,
-)
-
-/** The tag of one filter leaf id, null for any other id. */
-fun filterTagOf(id: Int): SearchTag? = ExplorerAction.of(id)?.filterTag
-
 /** The filter icon of the header, which a blocked search mutes with the same reason. */
 private fun filterMenu(searchBlockedReason: Int) = MenuEntry(
-	MenuId.FILTER, R.string.filter_tag, icon = R.drawable.ic_filter,
-	children = filterTags.map { (id, tag) -> MenuEntry(id, tag.label) },
+	MenuId.FILTER, ExplorerAction.FILTER.label, icon = ExplorerAction.FILTER.icon,
 	blockedReason = searchBlockedReason,
 )
 

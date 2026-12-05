@@ -1,7 +1,11 @@
 package cz.litoj.schlmgr.ui.shell
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.DropdownMenu
@@ -25,6 +29,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
 import cz.litoj.schlmgr.R
 import cz.litoj.schlmgr.app.UserMessages
 import cz.litoj.schlmgr.ui.component.IconSize
@@ -53,12 +58,15 @@ fun MenuHost(
 	onPick: (Int) -> Unit,
 	modifier: Modifier = Modifier,
 	userMessages: UserMessages,
+	keepSearchIme: Boolean = false,
 	button: @Composable (open: () -> Unit) -> Unit,
 ) {
 	var open by remember { mutableStateOf(false) }
 	Box(modifier) {
 		button { open = true }
-		if (open) MoreMenu(entries, { open = false; onPick(it) }, userMessages) { open = false }
+		if (open) MoreMenu(
+			entries, { open = false; onPick(it) }, userMessages, keepSearchIme,
+		) { open = false }
 	}
 }
 
@@ -67,13 +75,18 @@ fun MenuHost(
  * - a parent tap swaps the menu to its children.
  * - the back row returns to the top level, with a single state and no stacked popups.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MoreMenu(
 	entries: List<MenuEntry>,
 	onPick: (Int) -> Unit,
 	userMessages: UserMessages,
+	keepSearchIme: Boolean,
 	onDismiss: () -> Unit,
 ) {
+	// A focusable dropdown would dismiss the search keyboard.
+	val preserveFocus = keepSearchIme && WindowInsets.isImeVisible
+	BackHandler(enabled = preserveFocus, onBack = onDismiss)
 	// the M2 dropdown reads MaterialTheme colours, but the app carries no theme.
 	// so supply the two it reads, and the resources resolve the day/night variant
 	MaterialTheme(
@@ -83,22 +96,23 @@ private fun MoreMenu(
 		)
 	) {
 		var openSub by remember { mutableStateOf<MenuEntry?>(null) }
-		DropdownMenu(expanded = true, onDismissRequest = onDismiss) {
+		DropdownMenu(
+			expanded = true,
+			onDismissRequest = onDismiss,
+			properties = PopupProperties(focusable = !preserveFocus),
+		) {
 			val sub = openSub
 			if (sub == null) {
 				for (entry in entries) {
 					if (entry.children.isEmpty()) {
-						MenuLeaf(entry, userMessages) { onDismiss(); onPick(entry.id) }
+						MenuLeaf(entry, userMessages) { onPick(entry.id) }
 					} else {
 						MenuParentRow(entry, userMessages) { openSub = entry }
 					}
 				}
 			} else {
 				MenuBackRow(sub) { openSub = null }
-				for (child in sub.children) MenuLeaf(child, userMessages) {
-					onDismiss()
-					onPick(child.id)
-				}
+				for (child in sub.children) MenuLeaf(child, userMessages) { onPick(child.id) }
 			}
 		}
 	}

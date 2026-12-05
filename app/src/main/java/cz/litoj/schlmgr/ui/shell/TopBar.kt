@@ -173,6 +173,7 @@ fun RowScope.TopBarActions(
 	userMessages: UserMessages,
 	onPick: (Int) -> Unit,
 	pinned: Int = 0,
+	keepSearchIme: Boolean = false,
 ) {
 	val layout = actionLayout(
 		entries.size,
@@ -181,19 +182,25 @@ fun RowScope.TopBarActions(
 		slotWidth = TopBarSizes.action,
 	)
 	val direct = entries.indices.filter { entries[it].icon != 0 }.take(layout.direct)
-	direct.forEach { TopBarEntryAction(entries[it], userMessages, onPick) }
+	direct.forEach { TopBarEntryAction(entries[it], userMessages, onPick, keepSearchIme) }
 	if (direct.size < entries.size) {
 		TopBarMoreButton(
 			entries.filterIndexed { index, _ -> index !in direct },
 			stringResource(R.string.more),
 			userMessages,
 			onPick,
+			keepSearchIme,
 		)
 	}
 }
 
 @Composable
-internal fun RowScope.TopBarEntryAction(entry: MenuEntry, userMessages: UserMessages, onPick: (Int) -> Unit) {
+internal fun RowScope.TopBarEntryAction(
+	entry: MenuEntry,
+	userMessages: UserMessages,
+	onPick: (Int) -> Unit,
+	keepSearchIme: Boolean = false,
+) {
 	if (entry.children.isEmpty()) {
 		TopBarIconButton(
 			icon = entry.icon,
@@ -205,7 +212,7 @@ internal fun RowScope.TopBarEntryAction(entry: MenuEntry, userMessages: UserMess
 		return
 	}
 	// the menu hangs from this icon, so it must not sit beside it in the bar row
-	MenuHost(entry.children, onPick, userMessages = userMessages) { open ->
+	MenuHost(entry.children, onPick, userMessages = userMessages, keepSearchIme = keepSearchIme) { open ->
 		TopBarIconButton(
 			icon = entry.icon,
 			contentDescription = stringResource(entry.label),
@@ -227,12 +234,14 @@ fun RowScope.TopBarMoreButton(
 	contentDescription: String,
 	userMessages: UserMessages,
 	onPick: (Int) -> Unit,
+	keepSearchIme: Boolean = false,
 ) {
 	MenuHost(
 		entries,
 		onPick,
 		Modifier.width(TopBarSizes.icon).fillMaxHeight(),
 		userMessages,
+		keepSearchIme,
 	) { open ->
 		Box(
 			Modifier

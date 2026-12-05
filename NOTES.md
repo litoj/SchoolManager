@@ -93,7 +93,7 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A top-bar action without an icon always goes to the More menu, which shows its text.
 - The view model names the menu kind, the search door and the file doors of its own list.
 - One menu door serves every host, so no screen picks a menu kind by hand.
-- One menu door answers select all, the sort family, the filter tags and the clear filter for every host.
+- One menu door answers select all, sort, filter and clear filter for every host.
 - One row tap flips a word or opens a folder for every host, and the host keeps notes and inert hits.
 - The shared picker takes its purpose title from the caller: test sources or a reference.
 - One menu host holds a button and its dropdown in one box, so a menu opens at its own button.
@@ -180,15 +180,16 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A rate stays within 0 and 100 and a count never goes negative.
 - An unfinished run reads as searching, an empty finished run names the next step.
 - A filter shows as a chip under the header, its body opens the editor, its mark drops it.
-- The closed filter icon sits beside sort, and its dropdown lists the tags.
-- An open search field puts that parent in the search slot and removes its overflow copy.
+- The filter icon and its More entry open the editor directly.
+- An open search field pins the filter icon in the search slot.
 - The list icons fill the available slots and More holds only the rest.
-- A tag pick opens the editor on that tag, or on its set filter.
-- Description stays in the editor only, the dropdown keeps the important tags.
+- The editor offers every tag and loads the applied criterion for the chosen tag.
 - A filter applied from a plain list shows its results without opening the field, while an open field keeps its mode and regains focus.
 - The info strip names the result count and the rows a limited run read.
 - The search menu drops every filter and leaves the typed text running.
 - The field stays while it holds text, with or without the keyboard.
+- Explorer header and selection menus leave the keyboard with the open search field.
+- The filter editor can take the keyboard without closing the search field.
 - A keyboard drop on an empty field closes it.
 - A pull at the top opens the field, and a reverse before the lift closes it again.
 - The rest of that gesture cannot open it again.

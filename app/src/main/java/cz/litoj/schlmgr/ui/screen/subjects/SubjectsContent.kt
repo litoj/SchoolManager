@@ -25,6 +25,7 @@ import cz.litoj.schlmgr.ui.component.rememberFabVisibility
 import cz.litoj.schlmgr.ui.popup.MessagePopup
 import cz.litoj.schlmgr.ui.shell.editFilter
 import cz.litoj.schlmgr.ui.viewmodel.ExplorerRowVariant
+import cz.litoj.schlmgr.ui.viewmodel.SearchUi
 import cz.litoj.schlmgr.ui.viewmodel.selectionOverflowMenu
 
 /**
@@ -99,6 +100,7 @@ internal fun SubjectsContent(
 						},
 						onOverflow = viewModel::onSelectionMenuPick,
 						exportBlockedReason = exportBlockedReason,
+						keepSearchIme = state.searchUi != SearchUi.OFF,
 					)
 				}
 				else -> {}

@@ -1,7 +1,6 @@
 package cz.litoj.schlmgr.ui.viewmodel
 
 import cz.litoj.schlmgr.R
-import cz.litoj.schlmgr.ui.search.SearchTag
 
 /** Typed identities and presentation metadata shared by list and selection menus. */
 enum class ExplorerAction(
@@ -9,7 +8,6 @@ enum class ExplorerAction(
 	val label: Int = 0,
 	val icon: Int = 0,
 	val description: Int = 0,
-	val filterTag: SearchTag? = null,
 ) {
 	NEW_SUBJECT(1),
 	NEW_CHAPTER(2),
@@ -33,10 +31,6 @@ enum class ExplorerAction(
 	GOTO(23, R.string.more_go_to, R.drawable.ic_goto, R.string.setts_act_goto),
 	DELETE(24, R.string.delete, R.drawable.ic_delete, R.string.setts_act_delete),
 	CLEAR_FILTER(25, R.string.clear_filter, R.drawable.ic_cancel),
-	FILTER_NAME(26, filterTag = SearchTag.NAME),
-	FILTER_TYPE(27, filterTag = SearchTag.TYPE),
-	FILTER_RATE(28, filterTag = SearchTag.RATE),
-	FILTER_TESTED(29, filterTag = SearchTag.TESTED),
 	SELECT_ALL(30, R.string.select_all, R.drawable.ic_check_all, R.string.setts_act_select_all),
 	SORT_RANDOM(31, R.string.sort_random),
 	ADD_TO_TEST(32, R.string.action_add_to_test, R.drawable.ic_test, R.string.setts_act_add_to_test),

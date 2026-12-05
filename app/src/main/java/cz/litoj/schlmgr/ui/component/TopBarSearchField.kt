@@ -46,6 +46,7 @@ fun TopBarSearchField(
 	onDismiss: () -> Unit,
 	modifier: Modifier = Modifier,
 	hint: String = stringResource(R.string.search),
+	isKeyboardOwner: () -> Boolean = { true },
 ) {
 	val keyboard = LocalSoftwareKeyboardController.current
 	val focus = remember { FocusRequester() }
@@ -69,6 +70,10 @@ fun TopBarSearchField(
 		onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
 	}
 	LaunchedEffect(imeVisible) {
+		if (!isKeyboardOwner()) {
+			shown = false
+			return@LaunchedEffect
+		}
 		if (imeVisible) {
 			shown = true
 		} else if (shown) {
