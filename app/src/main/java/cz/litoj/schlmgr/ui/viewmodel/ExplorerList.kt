@@ -328,7 +328,7 @@ internal class ExplorerList(
 
 	fun items(): List<ItemRow> = models
 
-	/** The armed paste freezes the reorder and gathers with the row icons. */
+	/** The armed paste freezes the reorder and gathers with the row numbers. */
 	fun refreshReorderable() {
 		_listState.update { it.copy(gathering = host.gathering()) }
 		host.publishReorderable(reorderableNow(searching))

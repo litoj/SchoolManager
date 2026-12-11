@@ -38,6 +38,8 @@ import cz.litoj.schlmgr.ui.component.BareTextField
 import cz.litoj.schlmgr.ui.component.BigHeader
 import cz.litoj.schlmgr.ui.component.SectionHeader
 import cz.litoj.schlmgr.ui.component.HairlineDivider
+import cz.litoj.schlmgr.ui.component.Item
+import cz.litoj.schlmgr.ui.component.positionColumnWidth
 import cz.litoj.schlmgr.ui.component.SettingCaption
 import cz.litoj.schlmgr.ui.component.SettingChoiceRow
 import cz.litoj.schlmgr.ui.component.SettingFieldRow
@@ -46,7 +48,10 @@ import cz.litoj.schlmgr.ui.component.SettingSliderRow
 import cz.litoj.schlmgr.ui.component.SettingSwitchRow
 import cz.litoj.schlmgr.ui.component.DefaultTextColor
 import cz.litoj.schlmgr.ui.shell.TopBar
+import cz.litoj.schlmgr.ui.viewmodel.ExplorerRowVariant
+import cz.litoj.schlmgr.ui.viewmodel.RowKind
 import cz.litoj.schlmgr.ui.viewmodel.SettingsState
+import cz.litoj.schlmgr.ui.viewmodel.StaticRow
 import cz.litoj.schlmgr.ui.viewmodel.SettingsViewModel
 import cz.litoj.schlmgr.ui.shell.TopBarNav
 import cz.litoj.schlmgr.ui.shell.TopBarTitle
@@ -118,6 +123,13 @@ private fun SettingsList(state: SettingsState, modifier: Modifier = Modifier) {
 			{ state.doubleTapMsFocusLost(); keyboard?.hide() },
 			caption = stringResource(R.string.setts_double_tap_ms_hint),
 		)
+		HairlineDivider()
+		SettingSliderRow(
+			stringResource(R.string.setts_react_margin), state.reactMargin,
+			state::changeReactMargin,
+			caption = stringResource(R.string.setts_react_margin_hint),
+		)
+		ReactMarginPreview()
 		HairlineDivider()
 		SettingSliderRow(
 			stringResource(R.string.setts_band_intensity), state.bandIntensity,
@@ -216,6 +228,37 @@ private fun IgnoredMistakesRow(state: SettingsState) {
 		}
 	}
 }
+
+/** The live react spot drawn over an example row, so the slider shows its reach. */
+@Composable
+private fun ReactMarginPreview() {
+	val width = positionColumnWidth(9, ExplorerRowVariant.Browse)
+	Column(Modifier.padding(horizontal = 5.dp, vertical = 4.dp)) {
+		Item(
+			item = ReactPreviewRow,
+			onClick = {},
+			onLongClick = {},
+			descVisible = false,
+			positionWidth = width,
+			reactSpotVisible = true,
+			modifier = Modifier.testTag(ReactPreviewTag),
+		)
+		SettingCaption(stringResource(R.string.setts_react_margin_preview))
+	}
+}
+
+private const val ReactPreviewTag = "react_margin_preview"
+
+private val ReactPreviewRow = StaticRow(
+	key = "react-margin-preview",
+	position = 3,
+	name = "Mathematics",
+	description = "",
+	kind = RowKind.SUBJECT,
+	ratio = 64,
+	isReference = false,
+	selected = false,
+)
 
 @Composable
 private fun WordSplitRow(state: SettingsState) {

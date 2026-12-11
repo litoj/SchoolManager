@@ -74,16 +74,20 @@ Layer boundaries, workflows, build instructions and open items live in `DEVELOPM
 - A delayed create updates the screen only while its originating location stays open.
 - The reveal obeys the phone's animation setting, an off setting places the list at once.
 - Rows appear and leave without a fade, so a fast scroll shows no shimmer.
-- A long-press starts selection, with the row type icon toggling each row.
+- A long-press starts selection, with the row number toggling each row.
 - A long-press drag on an unselected row selects the range, and a selected row moves where the list has an order.
 - A reorder drag moves every selected row in shown order, while a counted proxy alone follows the finger.
 - A drop boundary at the edge of a moving row is a place the run already fills, so it changes nothing.
 - The drop marker shows only where the release would move the run.
 - A dragged run is selected, so its slots stay tinted until the drop.
 - A selection press shows the action strip at once, while a reorder press holds it away until the lift.
-- The row type icon toggles the row's selection or pick in every list that selects.
-- In the default view, an icon press selects its row and arms an immediate reorder.
-- In selection mode, an icon tap toggles on release, while an immediate drag paints the anchor's opposite state.
+- The row number toggles the row's selection or pick in every list that selects.
+- In the default view, a number press selects its row and arms an immediate reorder.
+- In selection mode, a number tap toggles on release, while an immediate drag paints the anchor's opposite state.
+- The row number's tap area grows by the reaction margin over the type icon.
+- The spot spans the band's full height.
+- The type icon keeps only the row's default tap and long press at a zero margin.
+- The settings slider sets the margin in percent, and an example row shows the spot.
 - A cancelled gesture only cleans up, so it never reorders or creates a row.
 - The row tap keeps its own meaning.
 - A picker row tap opens or flips an unpicked row, and takes a pick back otherwise.

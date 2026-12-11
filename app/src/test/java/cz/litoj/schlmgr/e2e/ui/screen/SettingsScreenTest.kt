@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performImeAction
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import cz.litoj.schlmgr.app.Settings
 import cz.litoj.schlmgr.app.UserMessages
 import cz.litoj.schlmgr.testing.TestEngine
+import cz.litoj.schlmgr.ui.component.RowPositionTag
 import cz.litoj.schlmgr.ui.screen.settings.SettingsScreen
 import cz.litoj.schlmgr.ui.viewmodel.ExplorerAction.FILTER
 import cz.litoj.schlmgr.ui.viewmodel.SelectionAction.DELETE
@@ -94,6 +96,18 @@ class SettingsScreenTest {
 		rule.onRoot().performTouchInput { up() }
 		rule.waitForIdle()
 		rule.mainClock.autoAdvance = true
+	}
+
+	@Test
+	fun `the react spot spans the preview row`() {
+		rule.onNodeWithTag("react_margin_preview").performScrollTo()
+		rule.waitForIdle()
+		val row = rule.onNodeWithTag("react_margin_preview").getUnclippedBoundsInRoot()
+		val spot = rule.onNodeWithTag(RowPositionTag, useUnmergedTree = true)
+			.getUnclippedBoundsInRoot()
+		assertEquals("the spot starts at the row top", row.top, spot.top)
+		assertEquals("the spot starts at the band side", row.left, spot.left)
+		assertEquals("the spot covers the band's full height", row.bottom - row.top, spot.bottom - spot.top)
 	}
 
 	@Test

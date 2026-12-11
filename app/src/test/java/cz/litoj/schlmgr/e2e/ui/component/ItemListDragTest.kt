@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import cz.litoj.schlmgr.ui.component.ItemList
 import cz.litoj.schlmgr.ui.component.ItemListCallbacks
 import cz.litoj.schlmgr.ui.component.RowIconTag
+import cz.litoj.schlmgr.ui.component.RowPositionTag
 import cz.litoj.schlmgr.ui.viewmodel.ItemListState
 import cz.litoj.schlmgr.ui.viewmodel.StaticRow
 import cz.litoj.schlmgr.ui.viewmodel.RowKind
@@ -88,7 +90,7 @@ class ItemListDragTest {
 	private fun show(
 		count: Int,
 		selected: Int? = null,
-		iconClick: (Int) -> Unit = {},
+		positionClick: (Int) -> Unit = {},
 		rangeTo: (Int, Int, Boolean) -> Unit = { _, _, _ -> },
 	) {
 		items += rows(count, selected)
@@ -97,7 +99,7 @@ class ItemListDragTest {
 				ItemList(
 					state = ItemListState(items = items.toList(), maxPosition = items.size),
 					callbacks = ItemListCallbacks(
-						onItemIconClick = iconClick,
+						onItemPositionClick = positionClick,
 						onSelectRangeTo = rangeTo,
 						onReorderMove = ::moveRow,
 					),
@@ -128,9 +130,9 @@ class ItemListDragTest {
 
 	private fun centerY(name: String): Dp = row(name).let { it.top + (it.bottom - it.top) / 2 }
 
-	/** The center of the type icon of the [index]-th row, in root pixels. */
-	private fun iconCenter(index: Int): Offset {
-		val bounds = rule.onAllNodesWithTag(RowIconTag, useUnmergedTree = true)[index].getBoundsInRoot()
+	/** The center of the position number of the [index]-th row, in root pixels. */
+	private fun positionCenter(index: Int): Offset {
+		val bounds = rule.onAllNodesWithTag(RowPositionTag, useUnmergedTree = true)[index].getBoundsInRoot()
 		return with(rule.density) {
 			Offset(
 				(bounds.left + (bounds.right - bounds.left) / 2).toPx(),
@@ -258,9 +260,9 @@ class ItemListDragTest {
 	}
 
 	@Test
-	fun `a default icon press selects its row and its immediate drag reorders it`() {
-		show(5, iconClick = { items[it] = items[it].copy(selected = !items[it].selected) })
-		val from = iconCenter(1)
+	fun `a default number press selects its row and its immediate drag reorders it`() {
+		show(5, positionClick = { items[it] = items[it].copy(selected = !items[it].selected) })
+		val from = positionCenter(1)
 		val toY = with(rule.density) { centerY("item 4").toPx() }
 		rule.mainClock.autoAdvance = false
 		rule.onRoot().performTouchInput { down(from) }
@@ -268,7 +270,7 @@ class ItemListDragTest {
 
 		assertEquals("no box waits under the finger before the drag", 0,
 			rule.onAllNodesWithText("1 item").fetchSemanticsNodes().size)
-		assertTrue("the icon press marks its row as a long press would", items.any { it.selected })
+		assertTrue("the number press marks its row as a long press would", items.any { it.selected })
 		rule.onRoot().performTouchInput { moveTo(Offset(from.x, toY - 1f)) }
 		settle()
 
@@ -279,16 +281,16 @@ class ItemListDragTest {
 		rule.onRoot().performTouchInput { up() }
 		settle()
 
-		assertEquals("the immediate icon drag reorders", listOf(1 to 3), steps)
+		assertEquals("the immediate number drag reorders", listOf(1 to 3), steps)
 	}
 
 	@Test
-	fun `a selected icon press and its drag deselect every covered row`() {
+	fun `a selected number press and its drag deselect every covered row`() {
 		show(5, selected = 1,
-			iconClick = { items[it] = items[it].copy(selected = !items[it].selected) },
+			positionClick = { items[it] = items[it].copy(selected = !items[it].selected) },
 			rangeTo = { from, to, on -> for (index in from..to) items[index] = items[index].copy(selected = on) },
 		)
-		val from = iconCenter(1)
+		val from = positionCenter(1)
 		val toY = with(rule.density) { centerY("item 4").toPx() }
 		rule.mainClock.autoAdvance = false
 		rule.onRoot().performTouchInput { down(from) }
@@ -303,7 +305,7 @@ class ItemListDragTest {
 		settle()
 
 		assertEquals(listOf(false, false, false, false, false), items.map { it.selected })
-		assertTrue("the selected icon drag never reorders: steps=$steps", steps.isEmpty())
+		assertTrue("the selected number drag never reorders: steps=$steps", steps.isEmpty())
 	}
 
 	@Test
@@ -319,29 +321,81 @@ class ItemListDragTest {
 	}
 
 	@Test
-	fun `a tap on the type icon marks the row`() {
+	fun `a tap on the position number marks the row`() {
 		val clicks = mutableListOf<Int>()
 		items += rows(3)
 		rule.setContent {
 			Column(Modifier.size(300.dp, 400.dp)) {
 				ItemList(
 					state = ItemListState(items = items.toList(), maxPosition = items.size),
-					callbacks = ItemListCallbacks(onItemIconClick = { clicks += it }),
+					callbacks = ItemListCallbacks(onItemPositionClick = { clicks += it }),
+				)
+			}
+		}
+
+		rule.onAllNodesWithTag(RowPositionTag, useUnmergedTree = true)[1].performClick()
+
+		assertEquals("the number tap marks its row", listOf(1), clicks)
+	}
+
+	@Test
+	fun `a tap on the type icon keeps the row's default click`() {
+		val positions = mutableListOf<Int>()
+		val rowClicks = mutableListOf<Int>()
+		items += rows(3)
+		rule.setContent {
+			Column(Modifier.size(300.dp, 400.dp)) {
+				ItemList(
+					state = ItemListState(items = items.toList(), maxPosition = items.size),
+					callbacks = ItemListCallbacks(
+						onItemClick = { rowClicks += it },
+						onItemPositionClick = { positions += it },
+					),
 					reorderable = true,
 				)
 			}
 		}
 
-		rule.onAllNodesWithTag(RowIconTag, useUnmergedTree = true)[1].performClick()
+		rule.onAllNodesWithTag(RowIconTag, useUnmergedTree = true)[1].performTouchInput {
+			click(center)
+		}
 
-		assertEquals("the icon tap marks its row", listOf(1), clicks)
+		assertEquals("the icon never marks its row", emptyList<Int>(), positions)
+		assertEquals("the row keeps its default tap", listOf(1), rowClicks)
 	}
 
 	@Test
-	fun `a selection icon tap toggles only on release`() {
+	fun `a touch beside the position number keeps the row's default click`() {
+		val positions = mutableListOf<Int>()
+		val rowClicks = mutableListOf<Int>()
+		items += rows(3)
+		rule.setContent {
+			Column(Modifier.size(300.dp, 400.dp)) {
+				ItemList(
+					state = ItemListState(items = items.toList(), maxPosition = items.size),
+					callbacks = ItemListCallbacks(
+						onItemClick = { rowClicks += it },
+						onItemPositionClick = { positions += it },
+					),
+					reorderable = true,
+				)
+			}
+		}
+
+		// eight pixels past the number's right edge, inside the icon that follows it
+		rule.onAllNodesWithTag(RowPositionTag, useUnmergedTree = true)[1].performTouchInput {
+			click(Offset(width + 8f, height / 2f))
+		}
+
+		assertEquals("the padded touch never marks its row", emptyList<Int>(), positions)
+		assertEquals("the row keeps its default tap", listOf(1), rowClicks)
+	}
+
+	@Test
+	fun `a selection number tap toggles only on release`() {
 		show(5, selected = 1,
-			iconClick = { items[it] = items[it].copy(selected = !items[it].selected) })
-		val from = iconCenter(1)
+			positionClick = { items[it] = items[it].copy(selected = !items[it].selected) })
+		val from = positionCenter(1)
 		rule.mainClock.autoAdvance = false
 
 		rule.onRoot().performTouchInput { down(from) }
@@ -355,7 +409,7 @@ class ItemListDragTest {
 	}
 
 	@Test
-	fun `a long press on a selected icon reorders instead of painting selection`() {
+	fun `a long press on a selected number reorders instead of painting selection`() {
 		val toggles = mutableListOf<Int>()
 		items += rows(5, selected = 1)
 		rule.setContent {
@@ -363,14 +417,14 @@ class ItemListDragTest {
 				ItemList(
 					state = ItemListState(items = items.toList(), maxPosition = items.size),
 					callbacks = ItemListCallbacks(
-						onItemIconClick = { toggles += it },
+						onItemPositionClick = { toggles += it },
 						onReorderMove = ::moveRow,
 					),
 					reorderable = true,
 				)
 			}
 		}
-		val from = iconCenter(1)
+		val from = positionCenter(1)
 		val toY = with(rule.density) { centerY("item 4").toPx() }
 		rule.mainClock.autoAdvance = false
 		rule.onRoot().performTouchInput {
@@ -384,7 +438,7 @@ class ItemListDragTest {
 		}
 		settle()
 
-		assertTrue("the icon never toggles the row: $toggles", toggles.isEmpty())
+		assertTrue("the number never toggles the row: $toggles", toggles.isEmpty())
 		rule.onRoot().performTouchInput { up() }
 		settle()
 

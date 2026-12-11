@@ -2,7 +2,6 @@ package cz.litoj.schlmgr.e2e.ui.screen
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -12,6 +11,8 @@ import cz.litoj.schlmgr.app.GlobalDependencies
 import cz.litoj.schlmgr.data.ItemRepository
 import cz.litoj.schlmgr.data.db.ItemDatabase
 import cz.litoj.schlmgr.ui.component.RowIconTag
+import cz.litoj.schlmgr.ui.component.RowPositionTag
+import cz.litoj.schlmgr.ui.component.RowReactMargin
 import cz.litoj.schlmgr.ui.screen.picker.PickerScreen
 import cz.litoj.schlmgr.ui.screen.picker.PickerViewModel
 import cz.litoj.schlmgr.ui.screen.subjects.MainExplorerViewModel
@@ -30,12 +31,13 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * The type icon of a row marks it wherever the list selects or gathers.
- * - a browse icon tap starts a selection, and the picker icon toggles its pick.
+ * The position number of a row marks it wherever the list selects or gathers.
+ * - a browse number tap starts a selection, and the picker number toggles its pick.
+ * - the type icon keeps only the row's default tap.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
-class IconSelectTest {
+class PositionSelectTest {
 
 	@get:Rule
 	val rule = createComposeRule()
@@ -51,6 +53,7 @@ class IconSelectTest {
 			.setTransactionExecutor(Runnable::run)
 			.build()
 		dependencies = AppDependencies(RuntimeEnvironment.getApplication(), db)
+		RowReactMargin.setMargin(dependencies.settings, 0)
 		ItemRepository.initForTest(db)
 		ItemRepository.ensureRoot()
 		GlobalDependencies.appContext = RuntimeEnvironment.getApplication()
@@ -62,12 +65,13 @@ class IconSelectTest {
 
 	@After
 	fun tearDown() {
+		RowReactMargin.setMargin(dependencies.settings, 0)
 		db.close()
 		ItemRepository.resetForTest()
 	}
 
 	@Test
-	fun `picker - the icon picks the row, the row tap still flips the word`() {
+	fun `picker - the number picks the row, the row tap still flips the word`() {
 		val model = PickerViewModel(
 			NavigationHistory(), Dispatchers.Unconfined,
 			graphs = dependencies.graphQueries,
@@ -84,19 +88,74 @@ class IconSelectTest {
 		// the default flip shows translations, so the row reads its translation
 		rule.onNodeWithText("t1").performClick()
 		rule.waitForIdle()
-		// the unflipped row shows the word, so the icon carries its name
-		rule.onNodeWithContentDescription("xyz").performClick()
+		// the unflipped row shows the word, so its number leads the row
+		rule.onAllNodesWithTag(RowPositionTag, useUnmergedTree = true)[0].performClick()
 		rule.waitForIdle()
 		rule.runOnIdle {
 			assertFalse("the row tap unflipped the word",
 				model.items().single { it.item.name == "xyz" }.flipped)
-			assertTrue("the icon picked the word",
+			assertTrue("the number picked the word",
 				model.items().single { it.item.name == "xyz" }.batched)
 		}
 	}
 
 	@Test
-	fun `browse - an icon tap starts the selection`() {
+	fun `picker - the type icon flips the word and never picks it`() {
+		val model = PickerViewModel(
+			NavigationHistory(), Dispatchers.Unconfined,
+			graphs = dependencies.graphQueries,
+			transfer = dependencies.itemTransfer,
+			userMessages = dependencies.userMessages,
+		)
+		rule.setContent { PickerScreen(model, dependencies.settings, dependencies.userMessages, {}) }
+		rule.waitForIdle()
+		rule.onNodeWithText("A").performClick()
+		rule.waitForIdle()
+		rule.onNodeWithText("c1").performClick()
+		rule.waitForIdle()
+		rule.onNodeWithText("t1").performClick()
+		rule.waitForIdle()
+
+		rule.onAllNodesWithTag(RowIconTag, useUnmergedTree = true)[0].performClick()
+		rule.waitForIdle()
+
+		rule.runOnIdle {
+			assertTrue("the icon tap runs the row flip",
+				model.items().single { it.item.name == "xyz" }.flipped)
+			assertFalse("the icon tap never picks the word",
+				model.items().single { it.item.name == "xyz" }.batched)
+		}
+	}
+
+	@Test
+	fun `picker - a full margin lets the type icon pick the row`() {
+		RowReactMargin.setMargin(dependencies.settings, 100)
+		val model = PickerViewModel(
+			NavigationHistory(), Dispatchers.Unconfined,
+			graphs = dependencies.graphQueries,
+			transfer = dependencies.itemTransfer,
+			userMessages = dependencies.userMessages,
+		)
+		rule.setContent { PickerScreen(model, dependencies.settings, dependencies.userMessages, {}) }
+		rule.waitForIdle()
+		rule.onNodeWithText("A").performClick()
+		rule.waitForIdle()
+		rule.onNodeWithText("c1").performClick()
+		rule.waitForIdle()
+
+		rule.onAllNodesWithTag(RowIconTag, useUnmergedTree = true)[0].performClick()
+		rule.waitForIdle()
+
+		rule.runOnIdle {
+			assertTrue("the icon center lies in the react spot",
+				model.items().single { it.item.name == "xyz" }.batched)
+			assertTrue("the react spot never flips the word",
+				model.items().single { it.item.name == "xyz" }.flipped)
+		}
+	}
+
+	@Test
+	fun `browse - a number tap starts the selection`() {
 		val model = MainExplorerViewModel(
 			NavigationHistory(), Dispatchers.Unconfined,
 			graphs = dependencies.graphQueries,
@@ -113,20 +172,20 @@ class IconSelectTest {
 		rule.onNodeWithText("c1").performClick()
 		rule.waitForIdle()
 
-		rule.onAllNodesWithTag(RowIconTag, useUnmergedTree = true)[1].performClick()
+		rule.onAllNodesWithTag(RowPositionTag, useUnmergedTree = true)[1].performClick()
 		rule.waitForIdle()
 
 		rule.runOnIdle {
-			assertTrue("the icon tap starts the selection",
+			assertTrue("the number tap starts the selection",
 				model.items().single { it.item.name == "w2" }.selected)
-			// the icon marks, so the word keeps its shown side
-			assertTrue("the icon tap never flips the word",
+			// the number marks, so the word keeps its shown side
+			assertTrue("the number tap never flips the word",
 				model.items().single { it.item.name == "w2" }.flipped)
 		}
 	}
 
 	@Test
-	fun `selection - a tap on the icon toggles the row`() {
+	fun `browse - a long press on the type icon starts the selection`() {
 		val model = MainExplorerViewModel(
 			NavigationHistory(), Dispatchers.Unconfined,
 			graphs = dependencies.graphQueries,
@@ -142,22 +201,54 @@ class IconSelectTest {
 		rule.waitForIdle()
 		rule.onNodeWithText("c1").performClick()
 		rule.waitForIdle()
-		// a long-press starts the selection, the icon then toggles the second word
+
+		rule.onAllNodesWithTag(RowIconTag, useUnmergedTree = true)[1].performTouchInput {
+			down(center)
+			advanceEventTime(1_000)
+			up()
+		}
+		rule.waitForIdle()
+		rule.runOnIdle {
+			assertTrue("the icon long press starts the selection",
+				model.items().single { it.item.name == "w2" }.selected)
+			assertTrue("the icon long press never flips the word",
+				model.items().single { it.item.name == "w2" }.flipped)
+		}
+	}
+
+	@Test
+	fun `selection - a tap on the number toggles the row`() {
+		val model = MainExplorerViewModel(
+			NavigationHistory(), Dispatchers.Unconfined,
+			graphs = dependencies.graphQueries,
+			editor = dependencies.itemEditor,
+			itemTransferService = dependencies.itemTransfer,
+			flipper = dependencies.flipper,
+			settings = dependencies.settings,
+			userMessages = dependencies.userMessages,
+		)
+		rule.setContent { SubjectsScreen(model, dependencies.settings, dependencies.userMessages, {}, {}, {}) }
+		rule.waitForIdle()
+		rule.onNodeWithText("A").performClick()
+		rule.waitForIdle()
+		rule.onNodeWithText("c1").performClick()
+		rule.waitForIdle()
+		// a long-press starts the selection, the number then toggles the second word
 		rule.onNodeWithText("t1").performTouchInput {
 			down(center)
 			advanceEventTime(1_000)
 			up()
 		}
 		rule.waitForIdle()
-		rule.onAllNodesWithTag(RowIconTag, useUnmergedTree = true)[1].performClick()
+		rule.onAllNodesWithTag(RowPositionTag, useUnmergedTree = true)[1].performClick()
 		rule.waitForIdle()
 		rule.runOnIdle {
 			assertTrue("the row tap added the second word to the selection",
 				model.items().single { it.item.name == "w2" }.selected)
 			assertTrue("the first selection stays",
 				model.items().single { it.item.name == "xyz" }.selected)
-			// the icon toggles, so the word keeps its side
-			assertTrue("the icon never flips during a selection",
+			// the number toggles, so the word keeps its side
+			assertTrue("the number never flips during a selection",
 				model.items().single { it.item.name == "w2" }.flipped)
 		}
 	}

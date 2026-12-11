@@ -130,7 +130,7 @@ internal fun Modifier.rememberListDragModifier(
 				}
 				pointer.set(change.position)
 				if (!dragging) {
-					// the icon press never scrolls, even before the slop claims the drag
+					// the number press never scrolls, even before the slop claims the drag
 					if (pending.consumesMoves) change.consume()
 					if (pending.isArmed && abs(change.position.y - down.position.y) > slop) {
 						dragging = true

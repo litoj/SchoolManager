@@ -125,7 +125,7 @@ private fun mainCallbacks(
 			}
 		},
 		onItemDoubleTap = viewModel::onItemDoubleTap,
-		onItemIconClick = { index -> viewModel.toggleSelect(viewModel.rowAt(index)) },
+		onItemPositionClick = { index -> viewModel.toggleSelect(viewModel.rowAt(index)) },
 		onItemLongClick = { index -> viewModel.onItemLongClick(viewModel.rowAt(index)) },
 		onInfo = { index -> viewModel.rowAt(index)?.let { MessagePopup(it.description) } },
 		onReference = viewModel::onReferenceClick,

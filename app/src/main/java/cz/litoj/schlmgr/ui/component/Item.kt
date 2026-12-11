@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -13,12 +14,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,12 +37,17 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,11 +68,11 @@ fun Item(
 	onClick: () -> Unit,
 	onLongClick: () -> Unit,
 	modifier: Modifier = Modifier,
-	/** The type icon tapped, which marks the row or toggles its pick. */
-	onIconClick: (() -> Unit)? = null,
-	/** The type icon arms an immediate reorder or a deferred selection paint. */
-	onIconDragStart: (() -> Unit)? = null,
-	iconDragConsumesDown: Boolean = true,
+	/** The position number tapped, which marks the row or toggles its pick. */
+	onPositionClick: (() -> Unit)? = null,
+	/** The position number arms an immediate reorder or a deferred selection paint. */
+	onPositionDragStart: (() -> Unit)? = null,
+	positionDragConsumesDown: Boolean = true,
 	descVisible: Boolean,
 	variant: ExplorerRowVariant = ExplorerRowVariant.Browse,
 	positionWidth: Dp,
@@ -75,6 +83,8 @@ fun Item(
 	onInnerInfo: ((TranslationLine) -> Unit)? = null,
 	/** A new step flashes the row once, the landing effect of a jump. */
 	pulseStep: Int? = null,
+	/** The settings preview paints the react spot, the live rows keep it transparent. */
+	reactSpotVisible: Boolean = false,
 ) {
 	val pulseAlpha = remember { Animatable(0f) }
 	LaunchedEffect(pulseStep) {
@@ -85,6 +95,10 @@ fun Item(
 	val pulse = ExplorerColors.pulseRow
 	val background = if (item.selected || item.batched) ExplorerColors.selectedRow
 	else pulse.copy(alpha = pulse.alpha * pulseAlpha.value)
+	val viewConfiguration = LocalViewConfiguration.current
+	// the spot keeps its exact bounds, so the minimum touch size never grows past it
+	val exactTouch = remember(viewConfiguration) { ExactTouchViewConfiguration(viewConfiguration) }
+	val actionable = onPositionClick != null || onPositionDragStart != null
 	Box(modifier) {
 		Row(
 			Modifier
@@ -101,16 +115,7 @@ fun Item(
 					onLongClick = onLongClick,
 				),
 		) {
-			PositionCell(
-				item,
-				variant,
-				positionWidth,
-				Modifier.align(Alignment.CenterVertically),
-				onIconClick,
-				onIconDragStart,
-				iconDragConsumesDown,
-				onLongClick,
-			)
+			PositionCell(item, variant, positionWidth, Modifier.align(Alignment.CenterVertically))
 			// the wrapper column holds the texts and the trailing actions.
 			// so the separator below them spans the part of the row without the success-rate colour.
 			Column(Modifier.weight(1f)) {
@@ -166,6 +171,44 @@ fun Item(
 			}
 		}
 
+		// the spot sits over the band, so its height follows the row set by the text column
+		if (actionable || reactSpotVisible) {
+			CompositionLocalProvider(LocalViewConfiguration provides exactTouch) {
+				Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterStart) {
+					Box(
+						Modifier
+							.fillMaxHeight()
+							.width(reactSpotWidth(positionWidth, RowReactMargin.percent))
+							.then(
+								if (reactSpotVisible) Modifier.reactSpotPreview(
+									ExplorerColors.body.copy(alpha = 0.28f),
+									ExplorerColors.body.copy(alpha = 0.90f),
+								) else Modifier
+							)
+							.testTag(RowPositionTag)
+							.semantics {
+								// the name tells the accessibility service which row the number acts on
+								if (actionable) contentDescription = item.name
+							}
+							.then(
+								if (onPositionClick != null) Modifier.combinedClickable(
+									interactionSource = remember { MutableInteractionSource() },
+									indication = null,
+									onClick = onPositionClick,
+									onLongClick = onLongClick,
+								) else Modifier
+							)
+							.then(
+								if (onPositionDragStart != null) Modifier.positionDrag(
+									onPositionDragStart,
+									positionDragConsumesDown,
+								) else Modifier
+							),
+					)
+				}
+			}
+		}
+
 		// an untested row keeps no tint, so its bottom line joins across the band
 		if (item.ratio < 0) Box(
 			Modifier
@@ -212,22 +255,14 @@ private fun ItemTrackPath(path: List<DbItem>) {
 	}
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PositionCell(
 	item: RowView,
 	variant: ExplorerRowVariant,
 	width: Dp,
 	modifier: Modifier = Modifier,
-	onIconClick: (() -> Unit)? = null,
-	onIconDragStart: (() -> Unit)? = null,
-	iconDragConsumesDown: Boolean = true,
-	onIconLongClick: (() -> Unit)? = null,
 ) {
-	Row(
-		modifier,
-		verticalAlignment = Alignment.CenterVertically,
-	) {
+	Row(modifier, verticalAlignment = Alignment.CenterVertically) {
 		Text(
 			positionText(item.position),
 			fontSize = CellMetrics.of(variant).textSize,
@@ -238,32 +273,40 @@ private fun PositionCell(
 				.padding(horizontal = CellSidePadding)
 				.width(width),
 		)
+		// the type icon keeps the row's default tap and long press
 		Image(
 			painterResource(item.kind.iconRes),
-			// the name tells the accessibility service which row the icon acts on
-			contentDescription = if (onIconClick == null && onIconDragStart == null) null else item.name,
+			contentDescription = null,
 			modifier = Modifier
 				.size(IconSize)
-				.testTag(RowIconTag)
-				.then(
-					if (onIconClick != null) Modifier.combinedClickable(
-						interactionSource = remember { MutableInteractionSource() },
-						indication = null,
-						onClick = onIconClick,
-						onLongClick = onIconLongClick,
-					) else Modifier
-				)
-				.then(if (onIconDragStart != null) Modifier.iconDrag(onIconDragStart, iconDragConsumesDown) else Modifier),
+				.testTag(RowIconTag),
 		)
 	}
 }
 
 /**
- * The type-icon drag arm: the press marks the row and blocks the row tap under it.
+ * The number's own tap width plus its reaction margin over the type icon.
+ * - zero percent stops at the number, a hundred percent reaches the band's end.
+ */
+internal fun reactSpotWidth(positionWidth: Dp, percent: Int): Dp {
+	val number = positionWidth + CellSidePadding * 2
+	return number + IconSize * (percent.coerceIn(0, 100) / 100f)
+}
+
+/**
+ * The settings preview washes the spot and outlines it, so it reads over the ratio tint.
+ */
+private fun Modifier.reactSpotPreview(fill: Color, outline: Color): Modifier =
+	this
+		.drawBehind { drawRect(fill) }
+		.border(1.5.dp, outline)
+
+/**
+ * The position-number drag arm: the press marks the row and blocks the row tap under it.
  * - the move then claims the drag, so the box renders like a long-press drag.
  */
 @Composable
-private fun Modifier.iconDrag(onDragStart: () -> Unit, consumesDown: Boolean): Modifier {
+private fun Modifier.positionDrag(onDragStart: () -> Unit, consumesDown: Boolean): Modifier {
 	val currentDragStart by rememberUpdatedState(onDragStart)
 	return pointerInput(Unit, consumesDown) {
 		awaitEachGesture {
@@ -273,6 +316,11 @@ private fun Modifier.iconDrag(onDragStart: () -> Unit, consumesDown: Boolean): M
 			currentDragStart()
 		}
 	}
+}
+
+/** A view configuration that keeps a small tap target at its exact bounds. */
+private class ExactTouchViewConfiguration(base: ViewConfiguration) : ViewConfiguration by base {
+	override val minimumTouchTargetSize = DpSize.Zero
 }
 
 internal fun positionText(position: Int): String = "$position."
@@ -390,8 +438,11 @@ private class CellMetrics private constructor(val textSize: androidx.compose.ui.
 
 private val ActionIconSize = 30.dp
 
-/** The type icon of every row, which a drag test hits by its row index. */
+/** The type icon of every row, which a test finds by its row index. */
 internal const val RowIconTag = "row_icon"
+
+/** The position number of every row, which owns the select and drag gesture. */
+internal const val RowPositionTag = "row_position"
 
 private const val PulseDurationMs = 650
 

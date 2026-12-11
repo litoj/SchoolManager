@@ -61,7 +61,7 @@ internal class Selection(private val host: Host) {
 	/**
 	 * One drag-select step, where the range is [anchor]..[to].
 	 * - pulled-back rows return to their pre-drag state.
-	 * - [selectedTo] paints an icon press state instead of only adding marks.
+	 * - [selectedTo] paints a number press state instead of only adding marks.
 	 */
 	fun setRangeSelected(anchor: Int, to: Int, selectedTo: Boolean? = null) {
 		val models = host.models

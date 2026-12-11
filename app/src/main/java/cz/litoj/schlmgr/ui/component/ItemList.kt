@@ -80,8 +80,8 @@ class ItemListCallbacks(
 	 * opposite the majority.
 	 */
 	val onItemDoubleTap: () -> Unit = {},
-	/** The type icon of a row tapped, the host selects the row or gathers it. */
-	val onItemIconClick: (Int) -> Unit = {},
+	/** The position number of a row tapped, the host selects the row or gathers it. */
+	val onItemPositionClick: (Int) -> Unit = {},
 	/**
 	 * A long-press on a row starts its selection, and a selected row keeps it.
 	 * - the same press may then drag a range or move every selected row.
@@ -96,7 +96,7 @@ class ItemListCallbacks(
 	val onInnerInfo: (Int, TranslationLine) -> Unit = { _, _ -> },
 	/** A drag-select covered the rows from..to, 0-based and inclusive. */
 	val onSelectRange: (Int, Int) -> Unit = { _, _ -> },
-	/** An icon drag applies one selection state from its press to the covered range. */
+	/** A number drag applies one selection state from its press to the covered range. */
 	val onSelectRangeTo: (Int, Int, Boolean) -> Unit = { _, _, _ -> },
 	/** A drag-select ended, so its selection becomes the new baseline. */
 	val onSelectEnd: () -> Unit = {},
@@ -126,7 +126,7 @@ class ItemListCallbacks(
 
 /**
  * The press-to-drag handoff, owned by [ItemList].
- * - a long press or the type icon arms a mode, see [arm].
+ * - a long press or the position number arms a mode, see [arm].
  * - the drag claims it with [claim], and the gesture end clears it with [reset].
  * - a plain holder, not Compose state, so no step recomposes.
  */
@@ -139,14 +139,14 @@ internal data class ClaimedListDrag(
 internal class LongPressDragHandler {
 	private var index: Int = -1
 	private var mode: ListDragMode = ListDragMode.None
-	// an icon press owns the finger at once, so its moves never scroll the list
+	// a number press owns the finger at once, so its moves never scroll the list
 	private var holdsMoves: Boolean = false
 	private var selectTo: Boolean? = null
 	private var dragClaimed = false
 
 	val isArmed: Boolean get() = index >= 0
 
-	/** True while the armed press came from the type icon rather than a long press. */
+	/** True while the armed press came from the position number rather than a long press. */
 	val consumesMoves: Boolean get() = index >= 0 && holdsMoves
 
 	/** A claimed action outlives gesture cleanup, so its release cannot become another tap. */
@@ -363,14 +363,14 @@ fun ItemList(
 					callbacks.onItemLongClick(index)
 					if (mode == ListDragMode.Reorder) callbacks.onPressHeld(true)
 				},
-				// a deferred icon tap toggles on release, once the gesture has not claimed a drag
-				onIconClick = if (reorderable && !state.selectionActive) null
-				else { { if (!pending.suppressTap) callbacks.onItemIconClick(index) } },
-				iconDragConsumesDown = reorderable && !state.selectionActive,
-				onIconDragStart = if (reorderable && !state.selectionActive) {
+				// a deferred number tap toggles on release, once the gesture has not claimed a drag
+				onPositionClick = if (reorderable && !state.selectionActive) null
+				else { { if (!pending.suppressTap) callbacks.onItemPositionClick(index) } },
+				positionDragConsumesDown = reorderable && !state.selectionActive,
+				onPositionDragStart = if (reorderable && !state.selectionActive) {
 					{
 						pending.arm(index, ListDragMode.Reorder, holdsMoves = true)
-						callbacks.onItemIconClick(index)
+						callbacks.onItemPositionClick(index)
 					}
 				} else {
 					{

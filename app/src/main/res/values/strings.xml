@@ -191,13 +191,13 @@
     <string name="help_search_hint">Search help</string>
     <string name="help_search_how">Starting a search with rows selected reads only those rows and their content.</string>
     <string name="help_select">Editing</string>
-    <string name="help_select_how">Long-press the first row starts a selection. A tap on the type icon toggles a row while it runs.
+    <string name="help_select_how">Long-press the first row starts a selection. A tap on the position number toggles a row while it runs.
         \nA drag from an unselected row selects a range.
         \nA drag of a selected row moves it where the list has an order.
         \nThe top-right check selects all or ends the selection. Back ends it too.
         \nA tap on a note copies its text.</string>
     <string name="help_select_move">The armed move survives a chapter switch.
-        \nA long press or the row icon in any chapter adds a row to the move or takes it out, and Create works the same.
+        \nA long press or the row number in any chapter adds a row to the move or takes it out, and Create works the same.
         \nA tap or a drag on a picked row takes its mark back, so the rows it crosses leave the move.</string>
     <string name="help_test">Tests</string>
     <string name="help_test_results">Test results</string>
@@ -292,6 +292,9 @@
     <string name="setts_desc_lines_hint">Longer descriptions fold behind the info icon.</string>
     <string name="setts_double_tap_ms">Double-tap window (ms)</string>
     <string name="setts_double_tap_ms_hint">Two taps within this time flip the whole list. 0 turns it off.</string>
+    <string name="setts_react_margin">Row number reaction margin</string>
+    <string name="setts_react_margin_hint">Extends the number\'s tap area over the type icon. Zero keeps the number\'s bounds and 100 covers the whole colored band.</string>
+    <string name="setts_react_margin_preview">The overlay marks the number\'s tap area.</string>
     <string name="setts_band_intensity">Success band intensity</string>
     <string name="setts_band_intensity_hint">Peak opacity of the rate band. A row with three or more tests deepens its red with every failure.</string>
     <string name="value_percent">%1$d %%</string>

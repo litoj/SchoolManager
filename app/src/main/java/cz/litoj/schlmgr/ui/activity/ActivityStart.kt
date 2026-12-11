@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import cz.litoj.schlmgr.app.Startup
 import cz.litoj.schlmgr.app.AppDependencies
 import cz.litoj.schlmgr.ui.component.CrumbSize
+import cz.litoj.schlmgr.ui.component.RowReactMargin
 import cz.litoj.schlmgr.ui.component.SuccessBand
 import cz.litoj.schlmgr.ui.viewmodel.ItemRow
 
@@ -20,6 +21,7 @@ internal fun ComponentActivity.startAppShell(): AppDependencies {
 	ItemRow.applyStoredOptions(dependencies.settings)
 	CrumbSize.applyStoredOptions(dependencies.settings)
 	SuccessBand.applyStoredOptions(dependencies.settings)
+	RowReactMargin.applyStoredOptions(dependencies.settings)
 	// a solid dark scrim keeps the navigation bar black in both palettes
 	enableEdgeToEdge(
 		// the status band is dark green in both palettes, so the dark style

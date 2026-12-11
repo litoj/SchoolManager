@@ -27,7 +27,7 @@ The in-app Help covers the standard workflow. These features are easy to miss.
 - Swipe left or right to move between sibling containers.
 - Tap a breadcrumb part to jump back to that container.
 - Pull down at the top of a list to open the search field.
-- The More menu starts a selection with the first row. Tap a type icon to toggle another.
+- The More menu starts a selection with the first row. Tap a row number to toggle another.
 - Long-press and drag a row in a browse list to reorder it.
 - A container remembers its sort and view on return, and swipes follow that order.
 

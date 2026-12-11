@@ -10,6 +10,7 @@ import cz.litoj.schlmgr.ui.component.CrumbSize
 import cz.litoj.schlmgr.ui.component.SuccessBand
 import cz.litoj.schlmgr.testing.TestEngine
 import cz.litoj.schlmgr.ui.component.NumberInput
+import cz.litoj.schlmgr.ui.component.RowReactMargin
 import cz.litoj.schlmgr.ui.viewmodel.ItemRow
 
 /**
@@ -37,6 +38,7 @@ class SettingsState(
 	topOrder: List<ExplorerAction> = TopActionConfig.DEFAULT_ORDER,
 	crumbSize: CrumbSize = CrumbSize.current,
 	bandIntensity: Int = SuccessBand.DEFAULT_INTENSITY,
+	reactMargin: Int = RowReactMargin.percent,
 ) {
 	var parse by mutableStateOf(parse)
 		private set
@@ -49,6 +51,8 @@ class SettingsState(
 	var crumbSize by mutableStateOf(crumbSize)
 		private set
 	var bandIntensity by mutableStateOf(bandIntensity)
+		private set
+	var reactMargin by mutableStateOf(reactMargin)
 		private set
 	var descLinesText by mutableStateOf(descLinesText)
 		private set
@@ -113,6 +117,12 @@ class SettingsState(
 	fun changeBandIntensity(percent: Int) {
 		bandIntensity = percent
 		SuccessBand.setPeak(settings, percent)
+	}
+
+	/** The react spot re-renders live, so the preview grows while the slider moves. */
+	fun changeReactMargin(percent: Int) {
+		reactMargin = percent.coerceIn(0, 100)
+		RowReactMargin.setMargin(settings, reactMargin)
 	}
 
 	/** Zero stands for the icon-only display. */
@@ -276,5 +286,6 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
 		selectionOrder = config.order,
 		topOrder = topConfig.order,
 		bandIntensity = SuccessBand.intensity,
+		reactMargin = RowReactMargin.percent,
 	)
 }

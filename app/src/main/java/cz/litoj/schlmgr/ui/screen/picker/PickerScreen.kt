@@ -142,7 +142,7 @@ private fun PickerContent(
 private fun pickerCallbacks(viewModel: PickerViewModel): ItemListCallbacks = ItemListCallbacks(
 	onItemClick = { index -> viewModel.onItemClick(viewModel.rowAt(index)) },
 	onItemDoubleTap = viewModel::onItemDoubleTap,
-	onItemIconClick = { index -> viewModel.toggleSelect(viewModel.rowAt(index)) },
+	onItemPositionClick = { index -> viewModel.toggleSelect(viewModel.rowAt(index)) },
 	onItemLongClick = { index -> viewModel.onItemLongClick(viewModel.rowAt(index)) },
 	onSelectRange = viewModel::selectRange,
 	onSelectRangeTo = viewModel::selectRangeTo,
